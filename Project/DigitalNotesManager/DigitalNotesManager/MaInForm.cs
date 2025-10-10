@@ -1,0 +1,55 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace DigitalNotesManager
+{
+    public partial class MaInForm : Form
+    {
+        public MaInForm()
+        {
+            InitializeComponent();
+            btnClose.Click += btnClose_Click;
+            btnMinimize.Click += btnMinimize_Click;
+            btnMaximize.Click += btnMaximize_Click;
+        }
+
+        private void btnMaximize_Click(object sender, EventArgs e)
+        {
+            if (WindowState == FormWindowState.Maximized)
+            {
+                WindowState = FormWindowState.Normal;
+            }
+            else
+            {
+                WindowState = FormWindowState.Maximized;
+            }
+        }
+
+        private void btnMinimize_Click(object sender, EventArgs e)
+        {
+            WindowState = FormWindowState.Minimized;
+        }
+
+        private void btnClose_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void MaInForm_Load(object sender, EventArgs e)
+        {
+            LoginForm login = new LoginForm();
+            login.Dock = DockStyle.Fill;
+            login.TopLevel = false;
+            PanelForms.Controls.Clear();
+            PanelForms.Controls.Add(login);
+            login.Show();
+        }
+    }
+}
