@@ -7,17 +7,23 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using DigitalNotesManager.Utilities;
 
 namespace DigitalNotesManager
 {
     public partial class MaInForm : Form
     {
+        public static Panel PanelForm;
+
         public MaInForm()
         {
             InitializeComponent();
             btnClose.Click += btnClose_Click;
             btnMinimize.Click += btnMinimize_Click;
             btnMaximize.Click += btnMaximize_Click;
+            PanelForm = PanelForms;
+            TitleBar.Height = 35;
+            ResizeClass.ResizeForm(this, TitleBar);
         }
 
         private void btnMaximize_Click(object sender, EventArgs e)
@@ -51,5 +57,38 @@ namespace DigitalNotesManager
             PanelForms.Controls.Add(login);
             login.Show();
         }
+
+
+
+        //protected override void OnPaint(PaintEventArgs e)
+        //{
+        //    base.OnPaint(e);
+        //    using (Pen pen = new Pen(Color.SteelBlue, 2))
+        //    {
+        //        e.Graphics.DrawRectangle(pen, 0, 0, this.Width - 1, this.Height - 1);
+        //    }
+        //}
+
+
+
+
+
+        //Point lastPoint;
+
+        //private void TitleBar_MouseDown(object sender, MouseEventArgs e)
+        //{
+        //    lastPoint = e.Location;
+        //}
+
+        //private void TitleBar_MouseMove(object sender, MouseEventArgs e)
+        //{
+        //    if (e.Button == MouseButtons.Left)
+        //    {
+        //        this.Left += e.X - lastPoint.X;
+        //        this.Top += e.Y - lastPoint.Y;
+        //    }
+        //}
+
+      
     }
 }

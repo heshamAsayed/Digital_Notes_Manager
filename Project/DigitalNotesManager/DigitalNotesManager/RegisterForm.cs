@@ -21,31 +21,11 @@ namespace DigitalNotesManager
         private void btnRegister_Click(object sender, EventArgs e)
         {
             LoginForm form = new LoginForm();
-            form.WindowState = this.WindowState;
+            form.Dock = DockStyle.Fill;
+            form.TopLevel = false;
+            MaInForm.PanelForm.Controls.Clear();
+            MaInForm.PanelForm.Controls.Add(form);
             form.Show();
-            this.Close();
-        }
-
-        private void btnClose_Click(object sender, EventArgs e)
-        {
-            Application.Exit();
-        }
-
-        private void btnMaximize_Click(object sender, EventArgs e)
-        {
-            if(this.WindowState == FormWindowState.Normal)
-            {
-                this.WindowState = FormWindowState.Maximized;
-            }
-            else
-            {
-                this.WindowState = FormWindowState.Normal;
-            }
-        }
-
-        private void btnMinimize_Click(object sender, EventArgs e)
-        {
-            this.WindowState = FormWindowState.Minimized;
         }
 
         private void LoginForm_Resize(object sender, EventArgs e)
@@ -68,5 +48,24 @@ namespace DigitalNotesManager
             }
         }
 
+        private void linkLabel5_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtEmail.Focus();
+        }
+
+        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtName.Focus();
+        }
+
+        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtPaswd.Focus();
+        }
+
+        private void linkLabel6_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtPhone.Focus();
+        }
     }
 }
