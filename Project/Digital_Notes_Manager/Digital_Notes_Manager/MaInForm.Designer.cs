@@ -1,4 +1,4 @@
-﻿namespace DigitalNotesManager
+﻿namespace Digital_Notes_Manager
 {
     partial class MaInForm
     {
@@ -72,7 +72,7 @@
             this.panel3.Controls.Add(this.btnMaximize);
             this.panel3.Controls.Add(this.btnClose);
             this.panel3.Cursor = System.Windows.Forms.Cursors.Arrow;
-            this.panel3.Location = new System.Drawing.Point(729, 7);
+            this.panel3.Location = new System.Drawing.Point(729, 2);
             this.panel3.Margin = new System.Windows.Forms.Padding(0);
             this.panel3.Name = "panel3";
             this.panel3.Size = new System.Drawing.Size(108, 32);
@@ -155,7 +155,7 @@
             this.Name = "MaInForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "MaInForm";
-            this.Load += new System.EventHandler(this.MaInForm_Load);
+            //this.Load += new System.EventHandler(this.MaInForm_Load);
             this.TitleBar.ResumeLayout(false);
             this.TitleBar.PerformLayout();
             this.panel3.ResumeLayout(false);

@@ -4,26 +4,25 @@ using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.Button;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
-//using System.Runtime.InteropServices;
 
-namespace DigitalNotesManager
+namespace Digital_Notes_Manager
 {
-    public partial class LoginForm : Form
+    public partial class RegisterForm : Form
     {
-    public LoginForm()
+        public RegisterForm()
         {
             InitializeComponent();
+            lblImage.LinkClicked += ImageUpload_Click;
+            txtImageFile.Click += ImageUpload_Click;
         }
 
         private void btnRegister_Click(object sender, EventArgs e)
         {
-            RegisterForm form = new RegisterForm();
+            LoginForm form = new LoginForm();
             form.Dock = DockStyle.Fill;
             form.TopLevel = false;
             MaInForm.PanelForm.Controls.Clear();
@@ -33,7 +32,7 @@ namespace DigitalNotesManager
 
         private void LoginForm_Resize(object sender, EventArgs e)
         {
-             panel1.Width = this.Width / 3;
+            panel1.Width = this.Width / 3;
             pictureBox1.Width = panel1.Width;
             btnRegister.Left = (panel1.Width - btnRegister.Width) / 2;
             if (this.WindowState == FormWindowState.Maximized)
@@ -51,14 +50,42 @@ namespace DigitalNotesManager
             }
         }
 
-        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void linkLabel5_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtEmail.Focus();
         }
 
-        private void lblPaswd_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtName.Focus();
+        }
+
+        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtPaswd.Focus();
         }
+
+        private void linkLabel6_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            txtPhone.Focus();
+        }
+
+
+
+        private string ImgaePath;
+        private void ImageUpload_Click(object sender, EventArgs e)
+        {
+            OpenFileDialogRegister.Title = "Select Profile Picture";
+            OpenFileDialogRegister.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tiff;*.tif;*.webp;*.ico";
+            //OpenFileDialogRegister.ShowDialog()
+
+            if (OpenFileDialogRegister.ShowDialog() == DialogResult.OK)
+            {
+                ImgaePath = OpenFileDialogRegister.FileName;
+                txtImageFile.Text = ImgaePath.Split($"\\").Last();
+            }
+        }
+
+
     }
 }

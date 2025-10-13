@@ -4,23 +4,26 @@ using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.Button;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
+//using System.Runtime.InteropServices;
 
-namespace DigitalNotesManager
+namespace Digital_Notes_Manager
 {
-    public partial class RegisterForm : Form
+    public partial class LoginForm : Form
     {
-        public RegisterForm()
+        public LoginForm()
         {
             InitializeComponent();
         }
 
         private void btnRegister_Click(object sender, EventArgs e)
         {
-            LoginForm form = new LoginForm();
+            RegisterForm form = new RegisterForm();
             form.Dock = DockStyle.Fill;
             form.TopLevel = false;
             MaInForm.PanelForm.Controls.Clear();
@@ -48,24 +51,16 @@ namespace DigitalNotesManager
             }
         }
 
-        private void linkLabel5_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtEmail.Focus();
         }
 
-        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
-        {
-            txtName.Focus();
-        }
-
-        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void lblPaswd_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtPaswd.Focus();
         }
 
-        private void linkLabel6_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
-        {
-            txtPhone.Focus();
-        }
+
     }
 }

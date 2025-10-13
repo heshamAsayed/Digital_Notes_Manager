@@ -7,9 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using DigitalNotesManager.Utilities;
+using Digital_Notes_Manager.Utilities;
 
-namespace DigitalNotesManager
+namespace Digital_Notes_Manager
 {
     public partial class MaInForm : Form
     {
@@ -22,8 +22,11 @@ namespace DigitalNotesManager
             btnMinimize.Click += btnMinimize_Click;
             btnMaximize.Click += btnMaximize_Click;
             PanelForm = PanelForms;
+            this.Load += MaInForm_Load;
             TitleBar.Height = 35;
             ResizeClass.ResizeForm(this, TitleBar);
+            this.FormBorderStyle = FormBorderStyle.None;
+            PanelForms.Paint += (s, e) => ResizeClass.OnPaint(e, PanelForms,10);
         }
 
         private void btnMaximize_Click(object sender, EventArgs e)
@@ -89,6 +92,6 @@ namespace DigitalNotesManager
         //    }
         //}
 
-      
+
     }
 }
