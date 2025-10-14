@@ -1,13 +1,14 @@
-﻿using System;
+﻿using Digital_Notes_Manager.Utilities;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Digital_Notes_Manager.Utilities;
 
 namespace Digital_Notes_Manager
 {
@@ -27,6 +28,8 @@ namespace Digital_Notes_Manager
             ResizeClass.ResizeForm(this, TitleBar);
             this.FormBorderStyle = FormBorderStyle.None;
             PanelForms.Paint += (s, e) => ResizeClass.OnPaint(e, PanelForms,10);
+
+            this.Load += (s, e) => ResizeClass.Border_Form(this,40);           
         }
 
         private void btnMaximize_Click(object sender, EventArgs e)

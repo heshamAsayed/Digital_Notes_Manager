@@ -1,10 +1,12 @@
-﻿using System;
+﻿using Digital_Notes_Manager.Valaidation;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -19,6 +21,7 @@ namespace Digital_Notes_Manager
         public LoginForm()
         {
             InitializeComponent();
+
         }
 
         private void btnRegister_Click(object sender, EventArgs e)
@@ -61,6 +64,90 @@ namespace Digital_Notes_Manager
             txtPaswd.Focus();
         }
 
+        private void txtEmail_TextChanged(object sender, EventArgs e)
+        {
 
+        }
+
+        //private void btnShowORHide_Click(object sender, EventArgs e)
+        //{
+        //    btnShowORHide.FlatStyle = FlatStyle.Flat;
+        //    btnShowORHide.FlatAppearance.BorderSize = 0;
+        //    btnShowORHide.BackColor = Color.Transparent;
+        //    btnShowORHide.sizem
+
+        //    if (!bool.Parse(btnShowORHide.Tag!.ToString()!))
+        //    {
+        //        btnShowORHide.Tag = true;
+        //        btnShowORHide.Image = Properties.Resources.hide;
+        //        txtPaswd.UseSystemPasswordChar = false;
+        //    }
+        //    else
+        //    {
+        //        btnShowORHide.Tag = false;
+        //        btnShowORHide.Image = Properties.Resources.view;
+        //        txtPaswd.UseSystemPasswordChar = true;
+        //    }
+        //}
+
+        private void PictBoxShowOrHide_Click(object sender, EventArgs e)
+        {
+            if (!bool.Parse(PictBoxShowOrHide.Tag!.ToString()!))
+            {
+                PictBoxShowOrHide.Tag = true;
+                PictBoxShowOrHide.BackgroundImage = Properties.Resources.hide;
+                txtPaswd.UseSystemPasswordChar = false;
+                //txtPaswd.PasswordChar = Password
+            }
+            else
+            {
+                PictBoxShowOrHide.Tag = false;
+                PictBoxShowOrHide.BackgroundImage = Properties.Resources.view;
+                txtPaswd.UseSystemPasswordChar = true;
+            }
+
+        }
+
+        private void btnForgetPaswd_Click(object sender, EventArgs e)
+        {
+            using (var forgotPwdForm = new ForgotPasswordForm())
+            {
+                if (forgotPwdForm.ShowDialog() == DialogResult.OK)
+                {
+                    string email = forgotPwdForm.Email;
+                    
+                    // TODO: Generate and send verification code to email
+                    string verificationCode = GenerateVerificationCode();
+                    // SendVerificationCodeByEmail(email, verificationCode);
+
+                    using (var verificationForm = new VerificationCodeForm(email))
+                    {
+                        if (verificationForm.ShowDialog() == DialogResult.OK)
+                        {
+                            string enteredCode = verificationForm.EnteredCode;
+                            
+                            // TODO: Replace with actual verification
+                            if (enteredCode == verificationCode)
+                            {
+                                MessageBox.Show("Code verified successfully!\nPlease log in with your credentials.", 
+                                    "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            }
+                            else
+                            {
+                                MessageBox.Show("Invalid verification code. Please try again.", 
+                                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private string GenerateVerificationCode()
+        {
+            // Generate a 6-digit verification code
+            Random random = new Random();
+            return random.Next(100000, 999999).ToString();
+        }
     }
 }

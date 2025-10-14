@@ -30,6 +30,8 @@
         {
             btnRegister = new Button();
             FormLogin = new GroupBox();
+            PictBoxShowOrHide = new PictureBox();
+            btnShowORHide = new Button();
             lblPaswd = new LinkLabel();
             lblEmail = new LinkLabel();
             btnForgetPaswd = new Button();
@@ -40,6 +42,7 @@
             label1 = new Label();
             panel1 = new Panel();
             FormLogin.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)PictBoxShowOrHide).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             panel1.SuspendLayout();
             SuspendLayout();
@@ -66,6 +69,8 @@
             // 
             // FormLogin
             // 
+            FormLogin.Controls.Add(PictBoxShowOrHide);
+            FormLogin.Controls.Add(btnShowORHide);
             FormLogin.Controls.Add(lblPaswd);
             FormLogin.Controls.Add(lblEmail);
             FormLogin.Controls.Add(btnForgetPaswd);
@@ -81,6 +86,34 @@
             FormLogin.TabIndex = 1;
             FormLogin.TabStop = false;
             FormLogin.Text = "Login Form";
+            // 
+            // PictBoxShowOrHide
+            // 
+            PictBoxShowOrHide.BackgroundImage = Properties.Resources.view;
+            PictBoxShowOrHide.BackgroundImageLayout = ImageLayout.Zoom;
+            PictBoxShowOrHide.Cursor = Cursors.Hand;
+            PictBoxShowOrHide.Location = new Point(421, 247);
+            PictBoxShowOrHide.Name = "PictBoxShowOrHide";
+            PictBoxShowOrHide.Size = new Size(29, 27);
+            PictBoxShowOrHide.TabIndex = 8;
+            PictBoxShowOrHide.TabStop = false;
+            PictBoxShowOrHide.Tag = "false";
+            PictBoxShowOrHide.Click += PictBoxShowOrHide_Click;
+            // 
+            // btnShowORHide
+            // 
+            btnShowORHide.BackColor = Color.Transparent;
+            btnShowORHide.BackgroundImage = Properties.Resources.view;
+            btnShowORHide.BackgroundImageLayout = ImageLayout.Zoom;
+            btnShowORHide.Cursor = Cursors.Hand;
+            btnShowORHide.FlatAppearance.BorderSize = 0;
+            btnShowORHide.FlatStyle = FlatStyle.Flat;
+            btnShowORHide.Location = new Point(421, 247);
+            btnShowORHide.Name = "btnShowORHide";
+            btnShowORHide.Size = new Size(29, 30);
+            btnShowORHide.TabIndex = 7;
+            btnShowORHide.Tag = "false";
+            btnShowORHide.UseVisualStyleBackColor = false;
             // 
             // lblPaswd
             // 
@@ -131,6 +164,7 @@
             btnForgetPaswd.TabIndex = 3;
             btnForgetPaswd.Text = "Forget The Password ?";
             btnForgetPaswd.UseVisualStyleBackColor = false;
+            btnForgetPaswd.Click += btnForgetPaswd_Click;
             // 
             // btnLgoin
             // 
@@ -150,8 +184,9 @@
             txtPaswd.Location = new Point(157, 247);
             txtPaswd.Margin = new Padding(4, 3, 4, 3);
             txtPaswd.Name = "txtPaswd";
-            txtPaswd.Size = new Size(293, 30);
+            txtPaswd.Size = new Size(268, 30);
             txtPaswd.TabIndex = 3;
+            txtPaswd.UseSystemPasswordChar = true;
             // 
             // txtEmail
             // 
@@ -161,6 +196,7 @@
             txtEmail.Name = "txtEmail";
             txtEmail.Size = new Size(293, 30);
             txtEmail.TabIndex = 2;
+            txtEmail.TextChanged += txtEmail_TextChanged;
             // 
             // pictureBox1
             // 
@@ -221,6 +257,7 @@
             Resize += LoginForm_Resize;
             FormLogin.ResumeLayout(false);
             FormLogin.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)PictBoxShowOrHide).EndInit();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             panel1.ResumeLayout(false);
             panel1.PerformLayout();
@@ -240,6 +277,8 @@
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.LinkLabel lblEmail;
         private System.Windows.Forms.LinkLabel lblPaswd;
+        private Button btnShowORHide;
+        private PictureBox PictBoxShowOrHide;
     }
 }
 

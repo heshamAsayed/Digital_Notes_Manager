@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -9,7 +10,7 @@ using System.Windows.Forms;
 
 namespace Digital_Notes_Manager.Utilities
 {
-    internal class ResizeClass 
+    internal class ResizeClass
     {
         public static void ResizeForm(Form form, Panel panel)
         {
@@ -29,7 +30,7 @@ namespace Digital_Notes_Manager.Utilities
                 form.MouseUp += (s, e) => ResizePureDotNet.OnMouseUp(e);
 
             }
-            form.Paint += (s, e) => OnPaint(e, panel,10);
+            form.Paint += (s, e) => OnPaint(e, panel, 10);
 
 
         }
@@ -49,6 +50,22 @@ namespace Digital_Notes_Manager.Utilities
             rect.Inflate(-borderWidth / 2, -borderWidth / 2);
             e.Graphics.DrawRectangle(pen, rect);
             //}
+        }
+
+
+
+        //public static void Border_Form(object? sender,EventArgs e)
+        public static void Border_Form(Control control, int _radius)
+        {
+            int radius = _radius;                         
+            GraphicsPath path = new GraphicsPath();
+            path.StartFigure();
+            path.AddArc(new Rectangle(0, 0, radius, radius), 180, 90); 
+            path.AddArc(new Rectangle(control.Width - radius, 0, radius, radius), 270, 90); 
+            path.AddArc(new Rectangle(control.Width - radius, control.Height - radius, radius, radius), 0, 90); 
+            path.AddArc(new Rectangle(0, control.Height - radius, radius, radius), 90, 90); 
+            path.CloseFigure();
+            control.Region = new Region(path);
         }
     }
 }

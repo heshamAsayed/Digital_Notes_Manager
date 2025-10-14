@@ -28,139 +28,139 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.TitleBar = new System.Windows.Forms.Panel();
-            this.label1 = new System.Windows.Forms.Label();
-            this.panel3 = new System.Windows.Forms.Panel();
-            this.btnMinimize = new System.Windows.Forms.Button();
-            this.btnMaximize = new System.Windows.Forms.Button();
-            this.btnClose = new System.Windows.Forms.Button();
-            this.PanelForms = new System.Windows.Forms.Panel();
-            this.TitleBar.SuspendLayout();
-            this.panel3.SuspendLayout();
-            this.SuspendLayout();
+            TitleBar = new Panel();
+            label1 = new Label();
+            panel3 = new Panel();
+            btnMinimize = new Button();
+            btnMaximize = new Button();
+            btnClose = new Button();
+            PanelForms = new Panel();
+            TitleBar.SuspendLayout();
+            panel3.SuspendLayout();
+            SuspendLayout();
             // 
             // TitleBar
             // 
-            this.TitleBar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(105)))), ((int)(((byte)(177)))), ((int)(((byte)(217)))));
-            this.TitleBar.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
-            this.TitleBar.Controls.Add(this.label1);
-            this.TitleBar.Controls.Add(this.panel3);
-            this.TitleBar.Cursor = System.Windows.Forms.Cursors.Arrow;
-            this.TitleBar.Dock = System.Windows.Forms.DockStyle.Top;
-            this.TitleBar.Location = new System.Drawing.Point(0, 0);
-            this.TitleBar.Name = "TitleBar";
-            this.TitleBar.Size = new System.Drawing.Size(841, 31);
-            this.TitleBar.TabIndex = 6;
+            TitleBar.BackColor = Color.FromArgb(105, 177, 217);
+            TitleBar.BorderStyle = BorderStyle.Fixed3D;
+            TitleBar.Controls.Add(label1);
+            TitleBar.Controls.Add(panel3);
+            TitleBar.Dock = DockStyle.Top;
+            TitleBar.Location = new Point(0, 0);
+            TitleBar.Name = "TitleBar";
+            TitleBar.Size = new Size(857, 36);
+            TitleBar.TabIndex = 6;
             // 
             // label1
             // 
-            this.label1.AutoSize = true;
-            this.label1.Font = new System.Drawing.Font("Segoe UI", 11.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.ForeColor = System.Drawing.Color.White;
-            this.label1.Location = new System.Drawing.Point(10, 7);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(167, 20);
-            this.label1.TabIndex = 1;
-            this.label1.Text = "Digital Notes Manager";
+            label1.AutoSize = true;
+            label1.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label1.ForeColor = Color.DimGray;
+            label1.Location = new Point(10, 7);
+            label1.Name = "label1";
+            label1.Size = new Size(167, 20);
+            label1.TabIndex = 1;
+            label1.Text = "Digital Notes Manager";
             // 
             // panel3
             // 
-            this.panel3.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.panel3.AutoSize = true;
-            this.panel3.BackColor = System.Drawing.Color.Transparent;
-            this.panel3.Controls.Add(this.btnMinimize);
-            this.panel3.Controls.Add(this.btnMaximize);
-            this.panel3.Controls.Add(this.btnClose);
-            this.panel3.Cursor = System.Windows.Forms.Cursors.Arrow;
-            this.panel3.Location = new System.Drawing.Point(729, 2);
-            this.panel3.Margin = new System.Windows.Forms.Padding(0);
-            this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(108, 32);
-            this.panel3.TabIndex = 0;
+            panel3.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            panel3.AutoSize = true;
+            panel3.BackColor = Color.Transparent;
+            panel3.Controls.Add(btnMinimize);
+            panel3.Controls.Add(btnMaximize);
+            panel3.Controls.Add(btnClose);
+            panel3.Location = new Point(738, 0);
+            panel3.Margin = new Padding(0);
+            panel3.Name = "panel3";
+            panel3.Size = new Size(108, 32);
+            panel3.TabIndex = 0;
             // 
             // btnMinimize
             // 
-            this.btnMinimize.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.btnMinimize.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnMinimize.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnMinimize.FlatAppearance.BorderSize = 0;
-            this.btnMinimize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnMinimize.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnMinimize.Location = new System.Drawing.Point(9, 2);
-            this.btnMinimize.Margin = new System.Windows.Forms.Padding(0);
-            this.btnMinimize.Name = "btnMinimize";
-            this.btnMinimize.Size = new System.Drawing.Size(31, 27);
-            this.btnMinimize.TabIndex = 5;
-            this.btnMinimize.Text = "--";
-            this.btnMinimize.UseVisualStyleBackColor = true;
+            btnMinimize.BackgroundImageLayout = ImageLayout.Stretch;
+            btnMinimize.Cursor = Cursors.Hand;
+            btnMinimize.DialogResult = DialogResult.Cancel;
+            btnMinimize.FlatAppearance.BorderSize = 0;
+            btnMinimize.FlatStyle = FlatStyle.Flat;
+            btnMinimize.Font = new Font("Microsoft Sans Serif", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnMinimize.ForeColor = Color.Gray;
+            btnMinimize.Location = new Point(9, 2);
+            btnMinimize.Margin = new Padding(0);
+            btnMinimize.Name = "btnMinimize";
+            btnMinimize.Size = new Size(31, 27);
+            btnMinimize.TabIndex = 5;
+            btnMinimize.Text = "--";
+            btnMinimize.UseVisualStyleBackColor = true;
             // 
             // btnMaximize
             // 
-            this.btnMaximize.Anchor = System.Windows.Forms.AnchorStyles.Top;
-            this.btnMaximize.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.btnMaximize.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnMaximize.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnMaximize.FlatAppearance.BorderSize = 0;
-            this.btnMaximize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnMaximize.Font = new System.Drawing.Font("Microsoft Sans Serif", 15F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnMaximize.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
-            this.btnMaximize.Location = new System.Drawing.Point(40, -2);
-            this.btnMaximize.Margin = new System.Windows.Forms.Padding(0);
-            this.btnMaximize.Name = "btnMaximize";
-            this.btnMaximize.Size = new System.Drawing.Size(32, 29);
-            this.btnMaximize.TabIndex = 4;
-            this.btnMaximize.Text = "⬜";
-            this.btnMaximize.UseVisualStyleBackColor = true;
+            btnMaximize.Anchor = AnchorStyles.Top;
+            btnMaximize.BackgroundImageLayout = ImageLayout.Stretch;
+            btnMaximize.Cursor = Cursors.Hand;
+            btnMaximize.DialogResult = DialogResult.Cancel;
+            btnMaximize.FlatAppearance.BorderSize = 0;
+            btnMaximize.FlatStyle = FlatStyle.Flat;
+            btnMaximize.Font = new Font("Microsoft Sans Serif", 15F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnMaximize.ForeColor = Color.Gray;
+            btnMaximize.Location = new Point(40, -2);
+            btnMaximize.Margin = new Padding(0);
+            btnMaximize.Name = "btnMaximize";
+            btnMaximize.Size = new Size(32, 29);
+            btnMaximize.TabIndex = 4;
+            btnMaximize.Text = "⬜";
+            btnMaximize.UseVisualStyleBackColor = true;
             // 
             // btnClose
             // 
-            this.btnClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClose.AutoSize = true;
-            this.btnClose.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.btnClose.BackColor = System.Drawing.Color.Transparent;
-            this.btnClose.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnClose.FlatAppearance.BorderSize = 0;
-            this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClose.Font = new System.Drawing.Font("Microsoft Sans Serif", 13F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnClose.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
-            this.btnClose.Location = new System.Drawing.Point(75, 0);
-            this.btnClose.Margin = new System.Windows.Forms.Padding(0);
-            this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(33, 32);
-            this.btnClose.TabIndex = 0;
-            this.btnClose.Text = "✕";
-            this.btnClose.UseMnemonic = false;
-            this.btnClose.UseVisualStyleBackColor = false;
+            btnClose.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            btnClose.BackColor = Color.Transparent;
+            btnClose.Cursor = Cursors.Hand;
+            btnClose.DialogResult = DialogResult.Cancel;
+            btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.FlatStyle = FlatStyle.Flat;
+            btnClose.Font = new Font("Microsoft Sans Serif", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnClose.ForeColor = Color.Gray;
+            btnClose.Location = new Point(75, 0);
+            btnClose.Margin = new Padding(0);
+            btnClose.Name = "btnClose";
+            btnClose.Size = new Size(33, 32);
+            btnClose.TabIndex = 0;
+            btnClose.Text = "✕";
+            btnClose.UseMnemonic = false;
+            btnClose.UseVisualStyleBackColor = false;
             // 
             // PanelForms
             // 
-            this.PanelForms.Cursor = System.Windows.Forms.Cursors.Default;
-            this.PanelForms.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.PanelForms.Location = new System.Drawing.Point(0, 31);
-            this.PanelForms.Name = "PanelForms";
-            this.PanelForms.Size = new System.Drawing.Size(841, 493);
-            this.PanelForms.TabIndex = 7;
+            PanelForms.AutoSize = true;
+            PanelForms.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            PanelForms.Dock = DockStyle.Fill;
+            PanelForms.Location = new Point(0, 36);
+            PanelForms.Name = "PanelForms";
+            PanelForms.Size = new Size(857, 507);
+            PanelForms.TabIndex = 7;
             // 
             // MaInForm
             // 
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.ClientSize = new System.Drawing.Size(841, 524);
-            this.ControlBox = false;
-            this.Controls.Add(this.PanelForms);
-            this.Controls.Add(this.TitleBar);
-            this.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-            this.Name = "MaInForm";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "MaInForm";
-            //this.Load += new System.EventHandler(this.MaInForm_Load);
-            this.TitleBar.ResumeLayout(false);
-            this.TitleBar.PerformLayout();
-            this.panel3.ResumeLayout(false);
-            this.panel3.PerformLayout();
-            this.ResumeLayout(false);
+            AutoScaleMode = AutoScaleMode.None;
+            AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            ClientSize = new Size(857, 543);
+            ControlBox = false;
+            Controls.Add(PanelForms);
+            Controls.Add(TitleBar);
+            Cursor = Cursors.Hand;
+            FormBorderStyle = FormBorderStyle.None;
+            Name = "MaInForm";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "MaInForm";
+            TitleBar.ResumeLayout(false);
+            TitleBar.PerformLayout();
+            panel3.ResumeLayout(false);
+            panel3.PerformLayout();
+            ResumeLayout(false);
+            PerformLayout();
 
         }
 
