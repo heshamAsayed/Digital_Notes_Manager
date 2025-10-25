@@ -1,6 +1,6 @@
 ﻿namespace Digital_Notes_Manager
 {
-    partial class MaInForm
+    partial class ContainerForm
     {
         /// <summary>
         /// Required designer variable.

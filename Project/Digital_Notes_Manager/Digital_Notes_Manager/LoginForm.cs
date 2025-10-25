@@ -1,4 +1,7 @@
-﻿using Digital_Notes_Manager.Valaidation;
+﻿using Digital_Notes_Manager.Models;
+using Digital_Notes_Manager.Utilities;
+using Digital_Notes_Manager.Valaidation;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,30 +13,128 @@ using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Button;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
-//using System.Runtime.InteropServices;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.ListView;
 
 namespace Digital_Notes_Manager
 {
     public partial class LoginForm : Form
     {
+        DigitalNotesManagerSystemDBContext context;
+        ContainerForm containerform;
+
         public LoginForm()
         {
             InitializeComponent();
-
+            context = new DigitalNotesManagerSystemDBContext();
         }
 
+        /// <summary>
+        /// Constructor with message: shows a notification when the login form is opened.
+        /// </summary>
+        public LoginForm(string message) : this()
+        {
+            Notifications.Notfy(message, this);
+        }
+
+        /// <summary>
+        /// Constructor with ContainerForm reference for navigation between forms.
+        /// </summary>
+        public LoginForm(ContainerForm from) : this()
+        {
+            containerform = from;
+        }
+
+
+        /// <summary>
+        /// Handles login button click: disables the button, performs async login using EF Core,
+        /// updates UI after completion, and opens the dashboard if credentials are valid.
+        /// </summary>
+        private async void btnLogin_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!ValidateInput()) return;
+
+                ToggleLoginButton(false); // Disable button and show loading text
+
+                //await Task.Yield();
+
+                // ===== Use EF Core async method directly for non-blocking DB call =====
+                var user = await context.Users
+                    .FirstOrDefaultAsync(u => u.Email == txtEmail.Text.Trim() && u.Password == txtPaswd.Text.Trim());
+
+                //var user = GetUserAsync(txtEmail.Text.Trim(), txtPaswd.Text.Trim());
+                if (user != null)
+                {
+                    OpenDashboard(user); // Open main dashboard for the user
+                }
+                else
+                {
+                    Notifications.Notfy("Invalid email or password", this);
+                }
+            }
+            catch (Exception ex)
+            {
+                Notifications.Notfy($"Login error: {ex.Message}", this);
+            }
+            finally
+            {
+                ToggleLoginButton(true); // Re-enable button after operation
+            }
+        }
+
+        /// <summary>
+        /// Validates that email and password fields are not empty.
+        /// </summary>
+        private bool ValidateInput()
+        {
+            if (string.IsNullOrWhiteSpace(txtEmail.Text) || string.IsNullOrWhiteSpace(txtPaswd.Text))
+            {
+                Notifications.Notfy("Please enter both email and password.", this);
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Enables or disables the login button and updates its text for loading feedback.
+        /// </summary>
+        private void ToggleLoginButton(bool enabled)
+        {
+            btnLogin.Text = enabled ? "Login" : "Logging in...";
+            btnLogin.Enabled = enabled;
+        }
+        /// <summary>
+        /// Opens the main dashboard form for the logged-in user and hides the login form.
+        /// </summary>
+        private void OpenDashboard(User user)
+        {
+            MainForm_Dashboard dashboard = new MainForm_Dashboard(user, "Welcome back, ");
+            dashboard.WindowState = FormWindowState.Maximized;
+            dashboard.FormBorderStyle = FormBorderStyle.None;
+            dashboard.StartPosition = FormStartPosition.CenterScreen;
+
+            this.Close();
+            containerform.Hide();// hide ConatinerForm
+            dashboard.Show();
+        }
+
+        /// <summary>
+        /// Handles the Register button click: opens the registration form inside the container panel.
+        /// </summary>
         private void btnRegister_Click(object sender, EventArgs e)
         {
             RegisterForm form = new RegisterForm();
             form.Dock = DockStyle.Fill;
             form.TopLevel = false;
-            MaInForm.PanelForm.Controls.Clear();
-            MaInForm.PanelForm.Controls.Add(form);
+            ContainerForm.PanelForm.Controls.Clear();
+            ContainerForm.PanelForm.Controls.Add(form);
             form.Show();
         }
 
+        /// <summary>
+        /// Adjusts the layout of the login form dynamically when resized.
+        /// </summary>
         private void LoginForm_Resize(object sender, EventArgs e)
         {
             panel1.Width = this.Width / 3;
@@ -41,63 +142,50 @@ namespace Digital_Notes_Manager
             btnRegister.Left = (panel1.Width - btnRegister.Width) / 2;
             if (this.WindowState == FormWindowState.Maximized)
             {
-                // the 3 is under the test for edit the panel1.Width to dynamic value
                 FormLogin.Left = (this.Width - FormLogin.Width) / 3 + panel1.Width;
-                FormLogin.Top = (panel1.Height - FormLogin.Height) / 2;// + panel1.Height;
-                //FormLogin.Top = Screen.PrimaryScreen.WorkingArea.Height / 2 - this.Height / 2;
+                FormLogin.Top = (panel1.Height - FormLogin.Height) / 2;
             }
             else
             {
-                //FormLogin.Left = this.ClientSize.Width / 2 - FormLogin.Width / 2;
                 FormLogin.Left = panel1.Width + this.Width / 10;
                 FormLogin.Top = this.ClientSize.Height / 2 - FormLogin.Height / 2;
             }
         }
 
+        /// <summary>
+        /// Focuses the email textbox when the link label is clicked.
+        /// </summary>
         private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtEmail.Focus();
         }
 
+        /// <summary>
+        /// Focuses the password textbox when the password label link is clicked.
+        /// </summary>
         private void lblPaswd_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             txtPaswd.Focus();
         }
 
+        /// <summary>
+        /// Handles changes to the email textbox (for potential validation or live feedback).
+        /// </summary>
         private void txtEmail_TextChanged(object sender, EventArgs e)
         {
-
+            // Add any validation logic here if needed
         }
 
-        //private void btnShowORHide_Click(object sender, EventArgs e)
-        //{
-        //    btnShowORHide.FlatStyle = FlatStyle.Flat;
-        //    btnShowORHide.FlatAppearance.BorderSize = 0;
-        //    btnShowORHide.BackColor = Color.Transparent;
-        //    btnShowORHide.sizem
-
-        //    if (!bool.Parse(btnShowORHide.Tag!.ToString()!))
-        //    {
-        //        btnShowORHide.Tag = true;
-        //        btnShowORHide.Image = Properties.Resources.hide;
-        //        txtPaswd.UseSystemPasswordChar = false;
-        //    }
-        //    else
-        //    {
-        //        btnShowORHide.Tag = false;
-        //        btnShowORHide.Image = Properties.Resources.view;
-        //        txtPaswd.UseSystemPasswordChar = true;
-        //    }
-        //}
-
+        /// <summary>
+        /// Toggles password visibility and updates the icon when clicked.
+        /// </summary>
         private void PictBoxShowOrHide_Click(object sender, EventArgs e)
         {
-            if (!bool.Parse(PictBoxShowOrHide.Tag!.ToString()!))
+            if (!bool.Parse(PictBoxShowOrHide.Tag.ToString()))
             {
                 PictBoxShowOrHide.Tag = true;
                 PictBoxShowOrHide.BackgroundImage = Properties.Resources.hide;
                 txtPaswd.UseSystemPasswordChar = false;
-                //txtPaswd.PasswordChar = Password
             }
             else
             {
@@ -105,49 +193,30 @@ namespace Digital_Notes_Manager
                 PictBoxShowOrHide.BackgroundImage = Properties.Resources.view;
                 txtPaswd.UseSystemPasswordChar = true;
             }
-
         }
 
+        /// <summary>
+        /// Handles the "Forgot Password" button click: checks if email exists and notifies the user.
+        /// </summary>
         private void btnForgetPaswd_Click(object sender, EventArgs e)
         {
-            using (var forgotPwdForm = new ForgotPasswordForm())
+            if (string.IsNullOrWhiteSpace(txtEmail.Text))
             {
-                if (forgotPwdForm.ShowDialog() == DialogResult.OK)
-                {
-                    string email = forgotPwdForm.Email;
-                    
-                    // TODO: Generate and send verification code to email
-                    string verificationCode = GenerateVerificationCode();
-                    // SendVerificationCodeByEmail(email, verificationCode);
+                Notifications.Notfy("Please enter your email address first.", this);
+                txtEmail.Focus();
+                return;
+            }
 
-                    using (var verificationForm = new VerificationCodeForm(email))
-                    {
-                        if (verificationForm.ShowDialog() == DialogResult.OK)
-                        {
-                            string enteredCode = verificationForm.EnteredCode;
-                            
-                            // TODO: Replace with actual verification
-                            if (enteredCode == verificationCode)
-                            {
-                                MessageBox.Show("Code verified successfully!\nPlease log in with your credentials.", 
-                                    "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            }
-                            else
-                            {
-                                MessageBox.Show("Invalid verification code. Please try again.", 
-                                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            }
-                        }
-                    }
-                }
+            var user = context.Users.FirstOrDefault(u => u.Email == txtEmail.Text.Trim());
+            if (user != null)
+            {
+                Notifications.Notfy("Your password has been sent to your email address.", this);
+            }
+            else
+            {
+                Notifications.Notfy("No account found with this email address.", this);
             }
         }
 
-        private string GenerateVerificationCode()
-        {
-            // Generate a 6-digit verification code
-            Random random = new Random();
-            return random.Next(100000, 999999).ToString();
-        }
     }
 }

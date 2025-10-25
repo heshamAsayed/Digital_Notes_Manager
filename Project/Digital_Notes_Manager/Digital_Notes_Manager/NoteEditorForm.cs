@@ -1,0 +1,355 @@
+﻿using Digital_Notes_Manager.Models;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
+
+namespace Digital_Notes_Manager
+{
+    public partial class NoteEditorForm : Form
+    {
+        private readonly DigitalNotesManagerSystemDBContext context;
+        private Note currentNote;
+        private bool isNewNote;
+        private int currentUserId;
+
+        // Constructor for new note
+        public NoteEditorForm(int userId)
+        {
+            InitializeComponent();
+            context = new DigitalNotesManagerSystemDBContext();
+            isNewNote = true;
+            currentUserId = userId;
+            LoadCategories();
+            UpdateFormTextToEnglish();
+            InitializeFormatButtons();
+            InitializeCategoryControls();
+        }
+
+        // Constructor for editing existing note
+        public NoteEditorForm(Note note)
+        {
+            InitializeComponent();
+            context = new DigitalNotesManagerSystemDBContext();
+            currentNote = note;
+            currentUserId = note.UserId;
+            isNewNote = false;
+            LoadCategories();
+            LoadNoteData();
+            UpdateFormTextToEnglish();
+            InitializeFormatButtons();
+            InitializeCategoryControls();
+        }
+
+        private void InitializeCategoryControls()
+        {
+            txtNewCategory.PlaceholderText = "New category...";
+            btnAddCategory.Click += btnAddCategory_Click;
+
+            // Optional: Add category on Enter key press
+            txtNewCategory.KeyPress += (s, e) =>
+            {
+                if (e.KeyChar == (char)Keys.Enter)
+                {
+                    e.Handled = true;
+                    AddNewCategory();
+                }
+            };
+        }
+
+        private void UpdateFormTextToEnglish()
+        {
+            // Update form title and main labels
+            this.Text = "Note Editor";
+            lblTitle.Text = "✏️ Note Editor";
+            lblNoteTitle.Text = "📝 Title:";
+            lblCategory.Text = "📂 Category:";
+            lblReminder.Text = "⏰ Reminder:";
+            lblContent.Text = "📄 Content:";
+            btnMoreFormatting.Text = "More...";
+
+            // Update bottom buttons
+            btnImportFromFile.Text = "📂 Import File";
+            btnSetBackground.Text = "🎨 Background";
+            btnVoiceToText.Text = "🎤 Voice to Text";
+            btnSave.Text = "💾 Save";
+
+            // Set all controls to left-to-right
+            this.RightToLeft = RightToLeft.No;
+            txtNoteTitle.RightToLeft = RightToLeft.No;
+            categorySelector.RightToLeft = RightToLeft.No;
+            rtbContent.RightToLeft = RightToLeft.No;
+        }
+
+        private void pnlHeader_Paint(object sender, PaintEventArgs e)
+        {
+            // Custom header painting if needed
+            // Currently just handling the event to remove the error
+        }
+
+        private void LoadCategories()
+        {
+            try
+            {
+                var categories = context.Categories.ToList();
+                categorySelector.Items.Clear();
+                categorySelector.Items.Add("Uncategorized");
+                categorySelector.Items.AddRange(categories.Select(c => c.Name).ToArray());
+                categorySelector.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading categories: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadNoteData()
+        {
+            if (currentNote != null)
+            {
+                txtNoteTitle.Text = currentNote.Title;
+                rtbContent.Rtf = currentNote.ContentRtf;
+                if (currentNote.Category != null)
+                {
+                    int index = categorySelector.Items.IndexOf(currentNote.Category.Name);
+                    if (index >= 0)
+                        categorySelector.SelectedIndex = index;
+                }
+            }
+        }
+
+        private void btnSave_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (var context = new DigitalNotesManagerSystemDBContext())
+                {
+                    // Validate input
+                    if (string.IsNullOrWhiteSpace(txtNoteTitle.Text))
+                    {
+                        MessageBox.Show("Please enter a title for the note.", "Validation Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (isNewNote)
+                    {
+                        // Create new note
+                        var note = new Note
+                        {
+                            Title = txtNoteTitle.Text.Trim(),
+                            ContentRtf = rtbContent.Rtf ?? "",  // Ensure not null
+                            CreatedDate = DateTime.Now,
+                            ModifiedDate = DateTime.Now,
+                            UserId = currentUserId
+                        };
+
+                        // Set category if selected
+                        if (categorySelector.SelectedIndex > 0) // Skip "Uncategorized"
+                        {
+                            var categoryName = categorySelector.SelectedItem.ToString();
+                            var category = context.Categories
+                                .FirstOrDefault(c => c.Name == categoryName);
+                            
+                            if (category != null)
+                                note.CategoryId = category.Id;
+                        }
+
+                        context.Notes.Add(note);
+                    }
+                    else
+                    {
+                        // Update existing note
+                        var existingNote = context.Notes
+                            .Include(n => n.Category)
+                            .FirstOrDefault(n => n.Id == currentNote.Id);
+
+                        if (existingNote == null)
+                        {
+                            MessageBox.Show("Note not found.", "Error",
+                                MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            return;
+                        }
+
+                        existingNote.Title = txtNoteTitle.Text.Trim();
+                        existingNote.ContentRtf = rtbContent.Rtf ?? "";  // Ensure not null
+                        existingNote.ModifiedDate = DateTime.Now;
+
+                        // Update category
+                        if (categorySelector.SelectedIndex > 0)
+                        {
+                            var categoryName = categorySelector.SelectedItem.ToString();
+                            var category = context.Categories
+                                .FirstOrDefault(c => c.Name == categoryName);
+                            existingNote.CategoryId = category?.Id;
+                        }
+                        else
+                        {
+                            existingNote.CategoryId = null;
+                        }
+
+                        context.Entry(existingNote).State = EntityState.Modified;
+                    }
+
+                    // Save changes
+                    context.SaveChanges();
+
+                    MessageBox.Show("Note saved successfully!", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    // Refresh the notes display in MainForm_Dashboard
+                    var mainForm = Application.OpenForms.OfType<MainForm_Dashboard>().FirstOrDefault();
+                    if (mainForm != null)
+                    {
+                        mainForm.RefreshNotes();
+                    }
+
+                    this.Close();
+                }
+            }
+            catch (Exception ex)
+            {
+                var innerException = ex.InnerException != null ? "\nDetails: " + ex.InnerException.Message : "";
+                MessageBox.Show($"Error saving note: {ex.Message}{innerException}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnClose_Click(object sender, EventArgs e)
+        {
+            if (MessageBox.Show("Are you sure you want to close without saving?", "Confirm",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                this.Close();
+            }
+        }
+
+        private void btnMoreFormatting_Click(object sender, EventArgs e)
+        {
+            FormattingForm formattingForm = new FormattingForm();
+            formattingForm.SetTargetRichTextBox(rtbContent);
+            formattingForm.StartPosition = FormStartPosition.Manual;
+            formattingForm.Location = new Point(this.Location.X + 50, this.Location.Y + 50);
+            formattingForm.ShowDialog();
+        }
+
+        private void btnMinimize_Click(object sender, EventArgs e)
+        {
+            this.WindowState = FormWindowState.Minimized;
+        }
+
+        private void InitializeFormatButtons()
+        {
+            btnBold.Click += btnBold_Click;
+            btnItalic.Click += btnItalic_Click;
+            btnUnderline.Click += btnUnderline_Click;
+            btnFontColor.Click += btnFontColor_Click;
+            btnBackColor.Click += btnBackColor_Click;
+        }
+
+        private void btnBold_Click(object sender, EventArgs e)
+        {
+            if (rtbContent.SelectionFont != null)
+            {
+                Font currentFont = rtbContent.SelectionFont;
+                FontStyle newStyle = currentFont.Style ^ FontStyle.Bold;
+                rtbContent.SelectionFont = new Font(currentFont.FontFamily, currentFont.Size, newStyle);
+            }
+        }
+
+        private void btnItalic_Click(object sender, EventArgs e)
+        {
+            if (rtbContent.SelectionFont != null)
+            {
+                Font currentFont = rtbContent.SelectionFont;
+                FontStyle newStyle = currentFont.Style ^ FontStyle.Italic;
+                rtbContent.SelectionFont = new Font(currentFont.FontFamily, currentFont.Size, newStyle);
+            }
+        }
+
+        private void btnUnderline_Click(object sender, EventArgs e)
+        {
+            if (rtbContent.SelectionFont != null)
+            {
+                Font currentFont = rtbContent.SelectionFont;
+                FontStyle newStyle = currentFont.Style ^ FontStyle.Underline;
+                rtbContent.SelectionFont = new Font(currentFont.FontFamily, currentFont.Size, newStyle);
+            }
+        }
+
+        private void btnFontColor_Click(object sender, EventArgs e)
+        {
+            using (ColorDialog colorDialog = new ColorDialog())
+            {
+                colorDialog.Color = rtbContent.SelectionColor;
+                if (colorDialog.ShowDialog() == DialogResult.OK)
+                {
+                    rtbContent.SelectionColor = colorDialog.Color;
+                }
+            }
+        }
+
+        private void btnBackColor_Click(object sender, EventArgs e)
+        {
+            using (ColorDialog colorDialog = new ColorDialog())
+            {
+                colorDialog.Color = rtbContent.SelectionBackColor;
+                if (colorDialog.ShowDialog() == DialogResult.OK)
+                {
+                    rtbContent.SelectionBackColor = colorDialog.Color;
+                }
+            }
+        }
+
+        private void btnAddCategory_Click(object sender, EventArgs e)
+        {
+            AddNewCategory();
+        }
+
+        private void AddNewCategory()
+        {
+            if (string.IsNullOrWhiteSpace(txtNewCategory.Text))
+                return;
+
+            try
+            {
+                string newCategoryName = txtNewCategory.Text.Trim();
+
+                // Check if category already exists
+                if (categorySelector.Items.Contains(newCategoryName))
+                {
+                    MessageBox.Show("This category already exists.", "Information",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                // Add to database
+                var newCategory = new Category { Name = newCategoryName };
+                context.Categories.Add(newCategory);
+                context.SaveChanges();
+
+                // Add to combo box and select it
+                categorySelector.Items.Add(newCategoryName);
+                categorySelector.SelectedItem = newCategoryName;
+
+                // Clear the textbox
+                txtNewCategory.Clear();
+
+                MessageBox.Show("Category added successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error adding category: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+}

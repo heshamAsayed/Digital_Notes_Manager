@@ -35,7 +35,7 @@
             lblPaswd = new LinkLabel();
             lblEmail = new LinkLabel();
             btnForgetPaswd = new Button();
-            btnLgoin = new Button();
+            btnLogin = new Button();
             txtPaswd = new TextBox();
             txtEmail = new TextBox();
             pictureBox1 = new PictureBox();
@@ -74,7 +74,7 @@
             FormLogin.Controls.Add(lblPaswd);
             FormLogin.Controls.Add(lblEmail);
             FormLogin.Controls.Add(btnForgetPaswd);
-            FormLogin.Controls.Add(btnLgoin);
+            FormLogin.Controls.Add(btnLogin);
             FormLogin.Controls.Add(txtPaswd);
             FormLogin.Controls.Add(txtEmail);
             FormLogin.Font = new Font("Microsoft Tai Le", 24F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -166,17 +166,18 @@
             btnForgetPaswd.UseVisualStyleBackColor = false;
             btnForgetPaswd.Click += btnForgetPaswd_Click;
             // 
-            // btnLgoin
+            // btnLogin
             // 
-            btnLgoin.Cursor = Cursors.Hand;
-            btnLgoin.Font = new Font("Microsoft Tai Le", 15F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnLgoin.Location = new Point(157, 326);
-            btnLgoin.Margin = new Padding(4, 3, 4, 3);
-            btnLgoin.Name = "btnLgoin";
-            btnLgoin.Size = new Size(153, 38);
-            btnLgoin.TabIndex = 4;
-            btnLgoin.Text = "Log in";
-            btnLgoin.UseVisualStyleBackColor = true;
+            btnLogin.Cursor = Cursors.Hand;
+            btnLogin.Font = new Font("Microsoft Tai Le", 15F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            btnLogin.Location = new Point(157, 326);
+            btnLogin.Margin = new Padding(4, 3, 4, 3);
+            btnLogin.Name = "btnLogin";
+            btnLogin.Size = new Size(153, 38);
+            btnLogin.TabIndex = 4;
+            btnLogin.Text = "Log in";
+            btnLogin.UseVisualStyleBackColor = true;
+            btnLogin.Click += btnLogin_Click;
             // 
             // txtPaswd
             // 
@@ -186,6 +187,7 @@
             txtPaswd.Name = "txtPaswd";
             txtPaswd.Size = new Size(268, 30);
             txtPaswd.TabIndex = 3;
+            txtPaswd.Text = "Hesh@m1234";
             txtPaswd.UseSystemPasswordChar = true;
             // 
             // txtEmail
@@ -196,6 +198,7 @@
             txtEmail.Name = "txtEmail";
             txtEmail.Size = new Size(293, 30);
             txtEmail.TabIndex = 2;
+            txtEmail.Text = "heshmahmed146@gmail.com";
             txtEmail.TextChanged += txtEmail_TextChanged;
             // 
             // pictureBox1
@@ -269,7 +272,7 @@
         private System.Windows.Forms.Button btnRegister;
         private System.Windows.Forms.GroupBox FormLogin;
         private System.Windows.Forms.Button btnForgetPaswd;
-        private System.Windows.Forms.Button btnLgoin;
+        private System.Windows.Forms.Button btnLogin;
         private System.Windows.Forms.TextBox txtPaswd;
         private System.Windows.Forms.TextBox txtEmail;
         private System.Windows.Forms.PictureBox pictureBox1;
