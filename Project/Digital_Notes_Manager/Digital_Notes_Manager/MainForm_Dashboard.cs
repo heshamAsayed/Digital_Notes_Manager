@@ -23,7 +23,7 @@ namespace Digital_Notes_Manager
         // Private fields used for data context and user management.
         // -------------------------------------------------------------
         private DigitalNotesManagerSystemDBContext context;
-        private readonly User CurrentUser;
+        private User CurrentUser;
         private ToolStripMenuItem name;
         private ToolStripMenuItem emial;
 
@@ -31,9 +31,7 @@ namespace Digital_Notes_Manager
         //  Publibc Probety For All Sord Or Search By Controller FOr UseSortBy Class
         // ---------------------------------------------------------------------------
 
-
-
-
+        NotesDisplayControl noteControl;
 
         // =============================================================
         // Constructor: MainForm_Dashboard(User user, string message)
@@ -41,87 +39,49 @@ namespace Digital_Notes_Manager
         // Initializes the main dashboard with a user instance and
         // displays a welcome notification message.
         // =============================================================
-        public MainForm_Dashboard(Models.User user, string message) : this()
+        public MainForm_Dashboard(User user, string message) : this()
         {
             try
             {
-                // Display a welcome notification for the user
-                Notifications.Notfy(message + user.Name, this);
-
-                // Store the current user reference
+                DisplayWelcomeNotification(message, user.Name);
                 CurrentUser = user;
-
-                // Initialize dashboard logic and UI sections
-                InitializeMenuLogic();
-                InitializeSidebarLogic();
-                InitializeUserProfileLogic();
-
-                // Load user notes when the form starts
+                InitializeDashboardComponents();
                 LoadNotes();
             }
             catch (Exception ex)
             {
-                // Error handling for initialization
-                MessageBox.Show($"Error initializing dashboard: {ex.Message}",
-                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error initializing dashboard: {ex.Message}");
             }
-            //btnSidebarToggle.Click += ToggleSidebar;
+            btnSidebarToggle.Click += ToggleSidebar;
         }
 
-        // =============================================================
-        // Method: LoadNotes()
-        // -------------------------------------------------------------
-        // Loads all notes related to the logged-in user.
-        // Retrieves notes with their categories and displays them
-        // inside the main content panel.
-        // =============================================================
-        private void LoadNotes(SortByThatItems? sortType = null)
+        /// <summary>
+        /// Displays a welcome notification for the user.
+        /// </summary>
+        /// <param name="message">The base message.</param>
+        /// <param name="userName">The user's name.</param>
+        private void DisplayWelcomeNotification(string message, string userName)
         {
-            try
-            {
-                mainContentPanel.Controls.Clear();
-                mainContentPanel.Controls.Add(noteControl);
-                noteControl.Dock = DockStyle.Fill;
-                noteControl.Padding = new Padding(10, 50, 10, 0);
+            Notifications.Notfy(message + userName, this);
+        }
 
-                // 🔹 نحاول نجيب البيانات من SortBy أولاً
-                var sortedNotes = UseSortBy.SortBy(context, sortType);
+        /// <summary>
+        /// Initializes the dashboard's logic and UI sections.
+        /// </summary>
+        private void InitializeDashboardComponents()
+        {
+            InitializeMenuLogic();
+            InitializeSidebarLogic();
+            InitializeUserProfileLogic();
+        }
 
-                List<Note> notes;
-
-                if (sortedNotes == null || sortedNotes.Count == 0)
-                {
-                    // 🔹 fallback لو مفيش sorting
-                    notes = context.Notes
-                        .Include(n => n.Category)
-                        .Where(n => n.UserId == CurrentUser.Id)
-                        .OrderByDescending(n => n.CreatedDate)
-                        .ToList();
-                }
-                else
-                {
-                    // 🔹 استخدم النتائج اللي رجعت من SortBy
-                    notes = sortedNotes.Where(n => n.UserId == CurrentUser.Id).ToList();
-                }
-
-                // 🔹 تحويل النوتس لعناصر عرض
-                var noteItems = notes.Select(n => new NotesDisplayControl.NoteItem
-                {
-                    Title = n.Title,
-                    Category = n.Category?.Name ?? "Uncategorized",
-                    Content = n.ContentRtf,
-                    CreatedDate = n.CreatedDate
-                }).ToList();
-
-                // 🔹 عرض النوتس
-                noteControl.SetNotes(noteItems);
-                noteControl.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error loading notes: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+        /// <summary>
+        /// Shows an error message in a dialog box.
+        /// </summary>
+        /// <param name="message">The error message to display.</param>
+        private void ShowErrorMessage(string message)
+        {
+            MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         // =============================================================
@@ -130,25 +90,119 @@ namespace Digital_Notes_Manager
         // Initializes the form, database context, event handlers, and
         // loads a placeholder note display.
         // =============================================================
-        NotesDisplayControl noteControl;
         public MainForm_Dashboard()
         {
             InitializeComponent();
             InitializeEventHandlers();
             Utilities.UseSortBy.mainContentPanel = mainContentPanel;
             context = new DigitalNotesManagerSystemDBContext();
+            InitializeNotesDisplayControl();
+            ConfigureSidebarTimer();
+        }
 
-
-
-            // Prepare and add the default notes display control
+        /// <summary>
+        /// Initializes the notes display control and adds it to the main panel.
+        /// </summary>
+        private void InitializeNotesDisplayControl()
+        {
             noteControl = new NotesDisplayControl();
             mainContentPanel.Controls.Clear();
             mainContentPanel.Controls.Add(noteControl);
             noteControl.Dock = DockStyle.Fill;
+        }
 
-            //  Timer FOr SidebarPanel
-            TimerToggleSidebar.Interval = 15; // 15ms per tick for smooth animation
+        /// <summary>
+        /// Configures the timer for sidebar animation.
+        /// </summary>
+        private void ConfigureSidebarTimer()
+        {
+            TimerToggleSidebar.Interval = 15;
             TimerToggleSidebar.Tick += TimerToggleSidebar_Tick;
+        }
+
+        // =============================================================
+        // Method: LoadNotes()
+        // -------------------------------------------------------------
+        // Loads all notes related to the logged-in user and displays them.
+        // =============================================================
+        private void LoadNotes(SortByThatItems? sortType = null)
+        {
+            try
+            {
+                PrepareMainContentForNotes();
+                var notes = GetSortedNotes(sortType);
+                var noteItems = ConvertNotesToDisplayItems(notes);
+                DisplayNotes(noteItems);
+            }
+            catch (Exception ex)
+            {
+                ShowErrorMessage($"Error loading notes: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Prepares the main content panel for displaying notes.
+        /// </summary>
+        private void PrepareMainContentForNotes()
+        {
+            mainContentPanel.Controls.Clear();
+            mainContentPanel.Controls.Add(noteControl);
+            noteControl.Dock = DockStyle.Fill;
+            noteControl.Padding = new Padding(10, 50, 10, 0);
+        }
+
+        /// <summary>
+        /// Retrieves sorted notes from the database or fallback query.
+        /// </summary>
+        /// <param name="sortType">The sorting type.</param>
+        /// <returns>List of notes.</returns>
+        private List<Note> GetSortedNotes(SortByThatItems? sortType)
+        {
+            try
+            {
+                var sortedNotes = UseSortBy.SortBy(context, sortType);
+                if (sortedNotes == null || sortedNotes.Count == 0)
+                {
+                    return context.Notes
+                        .Include(n => n.Category)
+                        .Where(n => n.UserId == CurrentUser.Id)
+                        .OrderByDescending(n => n.CreatedDate)
+                        .ToList();
+                }
+                return sortedNotes.Where(n => n.UserId == CurrentUser.Id).ToList();
+            }
+            catch (Exception e) { 
+                MessageBox.Show($"Error retrieving sorted notes: {e.Message}"); 
+            }
+            throw new Exception("Error retrieving sorted notes.");
+
+            //return sortedNotes.Where(n => n.UserId == CurrentUser.Id).ToList();
+        }
+
+        /// <summary>
+        /// Converts notes to display items for the UI.
+        /// </summary>
+        /// <param name="notes">List of notes.</param>
+        /// <returns>List of note display items.</returns>
+        private List<NotesDisplayControl.NoteItem> ConvertNotesToDisplayItems(List<Note> notes)
+        {
+            return notes.Select(n => new NotesDisplayControl.NoteItem
+            {
+                Title = n.Title,
+                Category = n.Category?.Name ?? "Uncategorized",
+                Content = n.ContentRtf,
+                CreatedDate = n.CreatedDate
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Sets and refreshes the display of notes in the control.
+        /// </summary>
+        /// <param name="noteItems">List of note items.</param>
+        private void DisplayNotes(List<NotesDisplayControl.NoteItem> noteItems)
+        {
+            noteControl.SetNotes(noteItems);
+            noteControl.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
         }
 
         // =============================================================
@@ -159,59 +213,64 @@ namespace Digital_Notes_Manager
         // =============================================================
         private void InitializeEventHandlers()
         {
-            // ---------------------------------------------------------
-            // Profile Panel: Opens user profile menu when clicked
-            // ---------------------------------------------------------
-            userProfilePanel.Click += (s, e) =>
-            {
-                var menuLocation = userProfilePanel.PointToScreen(new Point(0, userProfilePanel.Height));
-                userProfileMenu.Show(menuLocation);
-            };
+            userProfilePanel.Click += HandleUserProfilePanelClick;
+            AttachSortOrderToggleHandlers();
+            AttachViewModeHandlers();
+            AttachViewTypeHandlers();
+            AttachSortOrderHandlers();
+        }
 
-            // ---------------------------------------------------------
-            // Sort Order Toggle Handlers
-            // ---------------------------------------------------------
+        /// <summary>
+        /// Handles the click on the user profile panel to show the menu.
+        /// </summary>
+        private void HandleUserProfilePanelClick(object s, EventArgs e)
+        {
+            var menuLocation = userProfilePanel.PointToScreen(new Point(0, userProfilePanel.Height));
+            userProfileMenu.Show(menuLocation);
+        }
+
+        /// <summary>
+        /// Attaches handlers for sort order toggle.
+        /// </summary>
+        private void AttachSortOrderToggleHandlers()
+        {
             foreach (var item in new[] { toolSortOrderMenuItem, toolAscenOrDescen })
                 item.Click += SortOrderToggle_Click;
+        }
 
-            // ---------------------------------------------------------
-            // View Mode Handlers (Title Only, Overview, Complex, Full)
-            // ---------------------------------------------------------
+        /// <summary>
+        /// Attaches handlers for view mode selection.
+        /// </summary>
+        private void AttachViewModeHandlers()
+        {
             AddClickHandlers(ViewMode_Click,
                 titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
                 toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34,
                 toolTitleOnlyMenuItem, toolOverviewMenuItem, toolComplexMenuItem, toolFullMenuItem,
                 toolStripMenuItem24, toolStripMenuItem25, toolStripMenuItem26, toolStripMenuItem27);
+        }
 
-            // ---------------------------------------------------------
-            // View Type Handlers (List or Grid)
-            // ---------------------------------------------------------
+        /// <summary>
+        /// Attaches handlers for view type selection (list or grid).
+        /// </summary>
+        private void AttachViewTypeHandlers()
+        {
             AddClickHandlers(ViewType_Click,
                 listViewMenuItem, gridViewMenuItem,
                 toolStripMenuItem14, toolStripMenuItem15,
                 toolListViewMenuItem, toolGridViewMenuItem,
                 toolStripMenuItem20, toolStripMenuItem21);
+        }
 
-            // ---------------------------------------------------------
-            // Sort Order Handlers (Ascending/Descending)
-            // ---------------------------------------------------------
+        /// <summary>
+        /// Attaches handlers for specific sort order selections.
+        /// </summary>
+        private void AttachSortOrderHandlers()
+        {
             AddClickHandlers(SortOrder_Click,
                 titleAscMenuItem, titleDescMenuItem, categoryAscMenuItem, categoryDescMenuItem,
                 dateAscMenuItem, dateDescMenuItem, sizeAscMenuItem, sizeDescMenuItem,
-               toolAscenOrDescen);
-
-            // ---------------------------------------------------------
-            // Sort By Parent Menu (Title, Category, Date, Size)
-            // ---------------------------------------------------------
-            //AddClickHandlers(SortByParent_Click,
-            //    sortByTitleMenuItem, sortByCategoryMenuItem, sortByDateMenuItem, sortBySizeMenuItem,
-            //    toolSortByName, toolSortByCategory, toolSortByDate, toolSortByContent);
-
-            // ---------------------------------------------------------
-            // Sort By Tool Menu
-            // ---------------------------------------------------------
-            //AddClickHandlers(toolSortByToolMenu_Click,
-            //    toolSortByName, toolSortByCategory, toolSortByDate, toolSortByContent);
+                toolAscenOrDescen);
         }
 
         // ====================================================================
@@ -225,7 +284,6 @@ namespace Digital_Notes_Manager
             ToolStripMenuItem clickedItem = sender as ToolStripMenuItem;
             if (clickedItem != null)
             {
-                // Show the name of the clicked item for debugging or feedback
                 MessageBox.Show($"You clicked: {clickedItem.Text}");
             }
         }
@@ -241,21 +299,165 @@ namespace Digital_Notes_Manager
             var item = sender as ToolStripMenuItem;
             if (item == null) return;
 
-            bool isAsc = item.Tag?.ToString() != "Ascending";
-            string symbol = isAsc ? "🔼 Asce" : "🔽 Desc";
-            string tag = isAsc ? "Ascending" : "Descending";
-
-            // Update both related menu items simultaneously
-            foreach (var i in new[] { toolSortOrderMenuItem, toolAscenOrDescen })
-            {
-                i.Text = symbol;
-                i.Tag = tag;
-                i.ToolTipText = $"Currently: {tag} - Click to toggle";
-            }
-
+            bool isAsc = bool.Parse(item.Tag.ToString());
+            UpdateSortOrderItems(isAsc);
             UpdateSortInfoBar();
         }
 
+        /// <summary>
+        /// Updates the sort order menu items with new text and tag.
+        /// </summary>
+        /// <param name="isAsc">True for ascending, false for descending.</param>
+        private void UpdateSortOrderItems(bool isAsc)
+        {
+            // Determine the current sort field based on which item is checked in toolSortBy menu
+            string sortField = DetermineSortByField();
+
+            // If no specific field is checked, just reverse the current order
+            if (string.IsNullOrEmpty(sortField) || sortField == "Unknown")
+            {
+                ReverseCurrentOrder();
+                return;
+            }
+
+            // Uncheck all sort order items first
+            UncheckAllSortOrderItems();
+
+            // Set the appropriate asc/desc item as checked based on isAsc
+            ToolStripMenuItem ascItem = null;
+            ToolStripMenuItem descItem = null;
+
+            switch (sortField)
+            {
+                case "Title":
+                    ascItem = titleAscMenuItem;
+                    descItem = titleDescMenuItem;
+                    break;
+                case "Category":
+                    ascItem = categoryAscMenuItem;
+                    descItem = categoryDescMenuItem;
+                    break;
+                case "Date Created":
+                    ascItem = dateAscMenuItem;
+                    descItem = dateDescMenuItem;
+                    break;
+                case "Content Size":
+                    ascItem = sizeAscMenuItem;
+                    descItem = sizeDescMenuItem;
+                    break;
+            }
+
+            if (isAsc)
+            {
+                ascItem.Checked = true;
+                toolSortOrderMenuItem.Tag = "Ascending";
+                toolAscenOrDescen.Text = "🔼 Asc";
+                toolAscenOrDescen.Tag = true;
+            }
+            else
+            {
+                descItem.Checked = true;
+                toolSortOrderMenuItem.Tag = "Descending";
+                toolAscenOrDescen.Text = "🔽 Desc";
+                toolAscenOrDescen.Tag = false;
+            }
+
+            // Pull data from mainContentPanel via NotesDisplayControl
+            var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+            if (noteControl == null) return;
+
+            var currentNotes = noteControl.GetNotes();
+            if (currentNotes == null || !currentNotes.Any()) return;
+
+            // Sort the notes based on the field and direction
+            var sortedNotes = SortNoteItems(currentNotes, sortField, isAsc);
+
+            // Update the display
+            noteControl.SetNotes(sortedNotes);
+
+            // Get current view mode safely (no ??, use ternary)
+            var currentViewMode = noteControl.CurrentViewMode == default(NotesDisplayControl.ViewMode)
+                                  ? NotesDisplayControl.ViewMode.Overview
+                                  : noteControl.CurrentViewMode;
+
+            noteControl.RefreshDisplay(currentViewMode);
+
+            // Update info bar
+            UpdateSortInfoBar();
+        }
+
+        /// <summary>
+        /// Unchecks all sort order menu items.
+        /// </summary>
+        private void UncheckAllSortOrderItems()
+        {
+            var allOrderItems = new[]
+            {
+        titleAscMenuItem, titleDescMenuItem,
+        categoryAscMenuItem, categoryDescMenuItem,
+        dateAscMenuItem, dateDescMenuItem,
+        sizeAscMenuItem, sizeDescMenuItem
+    };
+            foreach (var item in allOrderItems)
+            {
+                if (item != null) item.Checked = false;
+            }
+        }
+
+        /// <summary>
+        /// Reverses the current order if no specific field is checked.
+        /// </summary>
+        private void ReverseCurrentOrder()
+        {
+            var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+            if (noteControl == null) return;
+
+            var currentNoteItems = noteControl.GetNotes();
+            if (currentNoteItems == null || !currentNoteItems.Any()) return;
+
+            // Reverse the list (simple toggle of current order)
+            var reversedItems = currentNoteItems.AsEnumerable().Reverse().ToList();
+
+
+            noteControl.SetNotes(reversedItems);
+            noteControl.RefreshDisplay(NotesDisplayControl.ViewMode.Overview); // Default to Overview
+
+            // Toggle the sort order indicator
+            bool currentIsAsc = toolSortOrderMenuItem.Tag?.ToString() == "Ascending";
+            toolSortOrderMenuItem.Tag = currentIsAsc ? "Descending" : "Ascending";
+            toolAscenOrDescen.Tag = !currentIsAsc;
+            toolAscenOrDescen.Text = currentIsAsc ? "🔽 Desc" : "🔼 Asc";
+        }
+
+        /// <summary>
+        /// Sorts note items based on field and ascending flag.
+        /// </summary>
+        /// <param name="noteItems">List of note items.</param>
+        /// <param name="field">Sort field.</param>
+        /// <param name="ascending">True for ascending.</param>
+        /// <returns>Sorted list.</returns>
+        private List<NotesDisplayControl.NoteItem> SortNoteItems(List<NotesDisplayControl.NoteItem> noteItems, string field, bool ascending)
+        {
+            return field switch
+            {
+                "Title" => ascending ? noteItems.OrderBy(n => n.Title).ToList() : noteItems.OrderByDescending(n => n.Title).ToList(),
+                "Category" => ascending ? noteItems.OrderBy(n => n.Category).ToList() : noteItems.OrderByDescending(n => n.Category).ToList(),
+                "Date Created" => ascending ? noteItems.OrderBy(n => n.CreatedDate).ToList() : noteItems.OrderByDescending(n => n.CreatedDate).ToList(),
+                "Content Size" => ascending ? noteItems.OrderBy(n => n.Content?.Length ?? 0).ToList() : noteItems.OrderByDescending(n => n.Content?.Length ?? 0).ToList(),
+                _ => noteItems // Fallback to no sort
+            };
+        }
+        /// <summary>
+        /// Gets the current view mode from the note control, defaulting to Overview.
+        /// </summary>
+        /// <param name="noteControl">The notes display control.</param>
+        /// <returns>The current view mode.</returns>
+        private NotesDisplayControl.ViewMode GetCurrentViewMode(NotesDisplayControl noteControl)
+        {
+            // Since ViewMode is non-nullable enum, assume it's always set or default to Overview
+            // If CurrentViewMode is not set, you may need to track it separately or default here
+            return noteControl.CurrentViewMode != 0 ? noteControl.CurrentViewMode : NotesDisplayControl.ViewMode.Overview;
+        }
         // ====================================================================
         // 3. View Mode Switching
         // --------------------------------------------------------------------
@@ -268,13 +470,21 @@ namespace Digital_Notes_Manager
             var clicked = sender as ToolStripMenuItem;
             if (clicked == null) return;
 
+            SynchronizeViewModeChecks(clicked);
+        }
+
+        /// <summary>
+        /// Synchronizes the checked state for view mode menu items.
+        /// </summary>
+        /// <param name="clicked">The clicked menu item.</param>
+        private void SynchronizeViewModeChecks(ToolStripMenuItem clicked)
+        {
             var allModes = new[]
             {
-            titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
-            toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34
-        };
+                titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
+                toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34
+            };
 
-            // Uncheck all first, then check only the selected ones
             foreach (var i in allModes) i.Checked = false;
             foreach (var i in allModes.Where(i => i.Text == clicked.Text))
                 i.Checked = true;
@@ -291,11 +501,20 @@ namespace Digital_Notes_Manager
             var clicked = sender as ToolStripMenuItem;
             if (clicked == null) return;
 
+            SynchronizeViewTypeChecks(clicked);
+        }
+
+        /// <summary>
+        /// Synchronizes the checked state for view type menu items.
+        /// </summary>
+        /// <param name="clicked">The clicked menu item.</param>
+        private void SynchronizeViewTypeChecks(ToolStripMenuItem clicked)
+        {
             var allViews = new[]
             {
-            listViewMenuItem, gridViewMenuItem,
-            toolStripMenuItem14, toolStripMenuItem15
-        };
+                listViewMenuItem, gridViewMenuItem,
+                toolStripMenuItem14, toolStripMenuItem15
+            };
 
             foreach (var i in allViews) i.Checked = false;
             foreach (var i in allViews.Where(i => i.Text == clicked.Text))
@@ -313,13 +532,22 @@ namespace Digital_Notes_Manager
             var clicked = sender as ToolStripMenuItem;
             if (clicked?.OwnerItem is ToolStripMenuItem parent)
             {
-                foreach (ToolStripMenuItem i in parent.DropDownItems)
-                    i.Checked = false;
-
+                UncheckSiblingItems(parent);
                 clicked.Checked = true;
                 UpdateSortInfoBar();
             }
         }
+
+        /// <summary>
+        /// Unchecks all sibling menu items in a dropdown.
+        /// </summary>
+        /// <param name="parent">The parent menu item.</param>
+        private void UncheckSiblingItems(ToolStripMenuItem parent)
+        {
+            foreach (ToolStripMenuItem i in parent.DropDownItems)
+                i.Checked = false;
+        }
+
         // ====================================================================
         // 5. Parent Sort By (auto Asc)
         // -------------------------------------------------------------
@@ -341,6 +569,15 @@ namespace Digital_Notes_Manager
         private void SortByToolMenu_Click(object sender, EventArgs e)
         {
             var name = (sender as ToolStripMenuItem)?.Name ?? "";
+            ApplyToolbarSort(name);
+        }
+
+        /// <summary>
+        /// Applies sorting based on toolbar button name.
+        /// </summary>
+        /// <param name="name">The name of the button.</param>
+        private void ApplyToolbarSort(string name)
+        {
             if (name.Contains("Title")) SortOrder_Click(titleAscMenuItem, EventArgs.Empty);
             else if (name.Contains("Category")) SortOrder_Click(categoryAscMenuItem, EventArgs.Empty);
             else if (name.Contains("Date")) SortOrder_Click(dateAscMenuItem, EventArgs.Empty);
@@ -355,46 +592,39 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void UpdateSortInfoBar()
         {
-            string sortBy = "Unknown", sortOrder = toolSortOrderMenuItem.Tag?.ToString() ?? "Ascending";
-
-            if (titleAscMenuItem.Checked || titleDescMenuItem.Checked)
-                sortBy = "Title";
-            else if (categoryAscMenuItem.Checked || categoryDescMenuItem.Checked)
-                sortBy = "Category";
-            else if (dateAscMenuItem.Checked || dateDescMenuItem.Checked)
-                sortBy = "Date Created";
-            else if (sizeAscMenuItem.Checked || sizeDescMenuItem.Checked)
-                sortBy = "Content Size";
-
+            string sortBy = DetermineSortByField();
+            string sortOrder = toolSortOrderMenuItem.Tag?.ToString() ?? "Ascending";
             lblSortInfo.Text = $"Sorted by: {sortBy} ({sortOrder})";
+        }
+
+        /// <summary>
+        /// Determines the current sort by field based on checked menu items.
+        /// </summary>
+        /// <returns>The sort by field name.</returns>
+        private string DetermineSortByField()
+        {
+            if (titleAscMenuItem.Checked || titleDescMenuItem.Checked)
+                return "Title";
+            if (categoryAscMenuItem.Checked || categoryDescMenuItem.Checked)
+                return "Category";
+            if (dateAscMenuItem.Checked || dateDescMenuItem.Checked)
+                return "Date Created";
+            if (sizeAscMenuItem.Checked || sizeDescMenuItem.Checked)
+                return "Content Size";
+            return "Unknown";
         }
 
         // ==========================================================================
         // Timer for smooth sidebar toggle animation
         // ==========================================================================
-        //private Timer TimerToggleSidebar;
         private int SidebarTargetWidth;
         private const int SidebarCollapsedWidth = 80;
         private const int SidebarExpandedWidth = 180;
         private const int SidebarStep = 10; // pixels per tick
 
-
         // ==========================================================================
         // Event: Sidebar Toggle Button Click
         // ==========================================================================
-        //private void ToggleSidebar(object sender, EventArgs e)
-        //{
-        //    // تحديد العرض المستهدف
-        //    SidebarTargetWidth = sidebarPanel.Width > SidebarCollapsedWidth ? SidebarCollapsedWidth : SidebarExpandedWidth;
-
-        //    // بدء الـ Timer لتحريك sidebar
-        //    TimerToggleSidebar.Start();
-        //}
-
-        // ==========================================================================
-        // Event: Sidebar Toggle Button Click
-        // ==========================================================================
-        // Determines target width and starts sidebar animation
         private void ToggleSidebar(object sender, EventArgs e)
         {
             SetSidebarTargetWidth();
@@ -425,7 +655,7 @@ namespace Digital_Notes_Manager
         // ==========================================================================
         private void AnimateSidebarWidth()
         {
-            int smoothStep = 10; // Smaller = smoother
+            int smoothStep = 10;
 
             if (sidebarPanel.Width < SidebarTargetWidth)
             {
@@ -441,7 +671,7 @@ namespace Digital_Notes_Manager
             }
             else
             {
-                TimerToggleSidebar.Stop(); // Stop timer at target width
+                TimerToggleSidebar.Stop();
             }
         }
 
@@ -454,16 +684,13 @@ namespace Digital_Notes_Manager
 
             foreach (Control ctrl in sidebarPanel.Controls)
             {
-                if (ctrl is Button btn && btn != btnSidebarToggle) // Exclude toggle button
+                if (ctrl is Button btn && btn != btnSidebarToggle)
                 {
-                    btn.Width = sidebarPanel.Width; // Keep full width
+                    btn.Width = sidebarPanel.Width;
                     btn.TextAlign = isCollapsed ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
-                    btn.Text = GetOriginalButtonText(btn.Name); // Restore original text
+                    btn.Text = GetOriginalButtonText(btn.Name);
                 }
             }
-
-            // Keep toggle button in its original place, unchanged
-            // panelBtnToggle.Left = (sidebarPanel.Width - panelBtnToggle.Width) / 2; // Not needed
         }
 
         // ==========================================================================
@@ -482,7 +709,6 @@ namespace Digital_Notes_Manager
                 _ => ""
             };
         }
-
 
         // ====================================================================
         // نافذة التحكم (Minimize / Maximize / Close)
@@ -512,6 +738,7 @@ namespace Digital_Notes_Manager
             foreach (var item in items.Where(i => i != null))
                 item.Click += handler;
         }
+
         // ====================================================================
         // Menu Item Events (DropDown Opening / Closing)
         // -------------------------------------------------------------
@@ -551,16 +778,28 @@ namespace Digital_Notes_Manager
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            MakeProfilePictureCircular();
+            InitializeUserProfileMenuItems();
+        }
 
-            // Make profile picture circular
+        /// <summary>
+        /// Makes the user profile picture circular.
+        /// </summary>
+        private void MakeProfilePictureCircular()
+        {
             if (userProfilePicture.Width > 0 && userProfilePicture.Height > 0)
             {
                 System.Drawing.Drawing2D.GraphicsPath gp = new System.Drawing.Drawing2D.GraphicsPath();
                 gp.AddEllipse(0, 0, userProfilePicture.Width - 1, userProfilePicture.Height - 1);
                 userProfilePicture.Region = new Region(gp);
             }
+        }
 
-            // Initialize user profile dropdown
+        /// <summary>
+        /// Initializes the user profile dropdown menu items.
+        /// </summary>
+        private void InitializeUserProfileMenuItems()
+        {
             myAccountMenuItem.Text = "My Account";
             changePhotoMenuItem.Text = "Change Photo";
             signOutMenuItem.Text = "Sign Out";
@@ -582,11 +821,22 @@ namespace Digital_Notes_Manager
         private void btnNotes_Click(object sender, EventArgs e)
         {
             LoadNotes();
+            UpdateSidebarButtonColors(btnNotes);
+        }
 
-            btnNotes.BackColor = Color.FromArgb(70, 130, 180);
-            btnCategories.BackColor = Color.FromArgb(55, 55, 60);
-            btnSearch.BackColor = Color.FromArgb(55, 55, 60);
-            btnSettings.BackColor = Color.FromArgb(55, 55, 60);
+        /// <summary>
+        /// Updates the colors of sidebar buttons to highlight the selected one.
+        /// </summary>
+        /// <param name="selectedButton">The selected button.</param>
+        private void UpdateSidebarButtonColors(Button selectedButton)
+        {
+            Color selectedColor = Color.FromArgb(70, 130, 180);
+            Color defaultColor = Color.FromArgb(55, 55, 60);
+
+            btnNotes.BackColor = (btnNotes == selectedButton) ? selectedColor : defaultColor;
+            btnCategories.BackColor = (btnCategories == selectedButton) ? selectedColor : defaultColor;
+            btnSearch.BackColor = (btnSearch == selectedButton) ? selectedColor : defaultColor;
+            btnSettings.BackColor = (btnSettings == selectedButton) ? selectedColor : defaultColor;
         }
 
         // ====================================================================
@@ -598,28 +848,24 @@ namespace Digital_Notes_Manager
             try
             {
                 Panel categoriesPanel = CreateCategoriesBasePanel();
-
                 Button btnAddCategory = CreateAddCategoryButton();
                 FlowLayoutPanel flowLayout = CreateCategoriesFlowPanel();
-
                 AddCategoriesCards(flowLayout);
 
-                // Add button first, then flow panel below
                 categoriesPanel.Controls.Add(flowLayout);
                 categoriesPanel.Controls.Add(btnAddCategory);
-
                 mainContentPanel.Controls.Add(categoriesPanel);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading categories: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error loading categories: {ex.Message}");
             }
         }
 
-        // ====================================================================
-        // CreateCategoriesBasePanel: Builds the base panel and header for categories
-        // ====================================================================
+        /// <summary>
+        /// Creates the base panel for categories with header.
+        /// </summary>
+        /// <returns>The categories panel.</returns>
         private Panel CreateCategoriesBasePanel()
         {
             Panel panel = new Panel
@@ -643,9 +889,10 @@ namespace Digital_Notes_Manager
             return panel;
         }
 
-        // ====================================================================
-        // CreateAddCategoryButton: Creates the "Add New Category" button
-        // ====================================================================
+        /// <summary>
+        /// Creates the "Add New Category" button.
+        /// </summary>
+        /// <returns>The add button.</returns>
         private Button CreateAddCategoryButton()
         {
             Button btnAddCategory = new Button
@@ -664,9 +911,10 @@ namespace Digital_Notes_Manager
             return btnAddCategory;
         }
 
-        // ====================================================================
-        // CreateCategoriesFlowPanel: Builds the scrollable panel for category cards
-        // ====================================================================
+        /// <summary>
+        /// Creates the flow panel for category cards.
+        /// </summary>
+        /// <returns>The flow layout panel.</returns>
         private FlowLayoutPanel CreateCategoriesFlowPanel()
         {
             FlowLayoutPanel flowLayout = new FlowLayoutPanel
@@ -680,12 +928,27 @@ namespace Digital_Notes_Manager
             return flowLayout;
         }
 
-        // ====================================================================
-        // AddCategoriesCards: Queries categories and adds them as cards to the flow panel
-        // ====================================================================
+        /// <summary>
+        /// Adds category cards to the flow panel.
+        /// </summary>
+        /// <param name="flowLayout">The flow layout panel.</param>
         private void AddCategoriesCards(FlowLayoutPanel flowLayout)
         {
-            var categories = context.Categories
+            var categories = GetCategoriesWithNoteCounts();
+            foreach (var categoryData in categories)
+            {
+                Panel categoryCard = CreateCategoryCard(categoryData.Category, categoryData.NoteCount);
+                flowLayout.Controls.Add(categoryCard);
+            }
+        }
+
+        /// <summary>
+        /// Retrieves categories with their note counts.
+        /// </summary>
+        /// <returns>List of category data.</returns>
+        private List<dynamic> GetCategoriesWithNoteCounts()
+        {
+            return context.Categories
                 .Include(c => c.Notes)
                 .Select(c => new
                 {
@@ -693,13 +956,7 @@ namespace Digital_Notes_Manager
                     NoteCount = c.Notes.Count(n => n.UserId == CurrentUser.Id)
                 })
                 .OrderByDescending(x => x.NoteCount)
-                .ToList();
-
-            foreach (var categoryData in categories)
-            {
-                Panel categoryCard = CreateCategoryCard(categoryData.Category, categoryData.NoteCount);
-                flowLayout.Controls.Add(categoryCard);
-            }
+                .ToList<dynamic>();
         }
 
         // ====================================================================
@@ -710,13 +967,8 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void btnCategories_Click(object sender, EventArgs e)
         {
-            LoadCategories(); // Call a method to populate the UI with category cards
-
-            // Update selected button appearance
-            btnCategories.BackColor = Color.FromArgb(70, 130, 180); // Set active/selected color
-            btnNotes.BackColor = Color.FromArgb(55, 55, 60);       // Set inactive color
-            btnSearch.BackColor = Color.FromArgb(55, 55, 60);      // Set inactive color
-            btnSettings.BackColor = Color.FromArgb(55, 55, 60);    // Set inactive color
+            LoadCategories();
+            UpdateSidebarButtonColors(btnCategories);
         }
 
         // ====================================================================
@@ -727,74 +979,72 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private Panel CreateCategoryCard(Category category, int noteCount)
         {
-            Panel card = new Panel(); // Create the main container panel
+            Panel card = InitializeCategoryCardPanel();
+            AddHoverEffectsToCard(card);
+            AddLabelsToCategoryCard(card, category.Name, noteCount);
+            AddButtonsToCategoryCard(card, category);
+            card.Click += (s, e) => ShowCategoryNotes(category);
+            return card;
+        }
+
+        /// <summary>
+        /// Initializes the basic category card panel.
+        /// </summary>
+        /// <returns>The card panel.</returns>
+        private Panel InitializeCategoryCardPanel()
+        {
+            Panel card = new Panel();
             card.Size = new Size(200, 120);
             card.BackColor = Color.White;
             card.Margin = new Padding(10, 50, 10, 0);
-            //card.Top = 50;
             card.Padding = new Padding(10);
             card.BorderStyle = BorderStyle.FixedSingle;
-            card.Cursor = Cursors.Hand; // Provide visual feedback that the card is clickable
+            card.Cursor = Cursors.Hand;
+            return card;
+        }
 
-            // Add hover effect using lambda expressions for event handlers
-            card.MouseEnter += (s, e) =>
-            {
-                card.BackColor = Color.FromArgb(245, 245, 245); // Light gray on hover
-            };
-            card.MouseLeave += (s, e) =>
-            {
-                card.BackColor = Color.White; // Restore original color
-            };
+        /// <summary>
+        /// Adds hover effects to the category card.
+        /// </summary>
+        /// <param name="card">The card panel.</param>
+        private void AddHoverEffectsToCard(Panel card)
+        {
+            card.MouseEnter += (s, e) => card.BackColor = Color.FromArgb(245, 245, 245);
+            card.MouseLeave += (s, e) => card.BackColor = Color.White;
+        }
 
-            Label lblName = new Label();
-            lblName.Text = category.Name;
-            lblName.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
-            lblName.Dock = DockStyle.Top; // Position label at the top
-            lblName.Height = 30;
-            lblName.TextAlign = ContentAlignment.MiddleCenter;
-
-            Label lblCount = new Label();
-            lblCount.Text = $"Notes Count: {noteCount}";
-            lblCount.Font = new Font("Segoe UI", 10f);
-            lblCount.ForeColor = Color.FromArgb(70, 130, 180);
-            lblCount.Dock = DockStyle.Top;
-            lblCount.Height = 25;
-            lblCount.TextAlign = ContentAlignment.MiddleCenter;
-
-            Panel buttonsPanel = new Panel(); // Panel to hold the action buttons
-            buttonsPanel.Dock = DockStyle.Bottom;
-            buttonsPanel.Height = 35;
-
-            // Edit button
-            Button btnEdit = new Button();
-            btnEdit.Text = "✎ Edit";
-            btnEdit.FlatStyle = FlatStyle.Flat;
-            btnEdit.Size = new Size(70, 30);
-            btnEdit.Location = new Point(10, 2);
-            btnEdit.BackColor = Color.FromArgb(70, 130, 180);
-            btnEdit.ForeColor = Color.White;
-            btnEdit.Click += (s, e) => EditCategory(category); // Attach handler to call EditCategory with the specific object
-
-            // Delete button
-            Button btnDelete = new Button();
-            btnDelete.Text = "🗑 Delete";
-            btnDelete.FlatStyle = FlatStyle.Flat;
-            btnDelete.Size = new Size(70, 30);
-            btnDelete.Location = new Point(90, 2);
-            btnDelete.BackColor = Color.FromArgb(231, 76, 60);
-            btnDelete.ForeColor = Color.White;
-            btnDelete.Click += (s, e) => DeleteCategory(category); // Attach handler to call DeleteCategory with the specific object
-
-            buttonsPanel.Controls.AddRange(new Control[] { btnEdit, btnDelete }); // Add buttons to the button panel
-
-            card.Controls.Add(buttonsPanel); // Controls are added in reverse Z-order (bottom to top)
+        /// <summary>
+        /// Adds name and count labels to the category card.
+        /// </summary>
+        /// <param name="card">The card panel.</param>
+        /// <param name="name">Category name.</param>
+        /// <param name="noteCount">Note count.</param>
+        private void AddLabelsToCategoryCard(Panel card, string name, int noteCount)
+        {
+            Label lblName = new Label { Text = name, Font = new Font("Segoe UI", 12f, FontStyle.Bold), Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleCenter };
+            Label lblCount = new Label { Text = $"Notes Count: {noteCount}", Font = new Font("Segoe UI", 10f), ForeColor = Color.FromArgb(70, 130, 180), Dock = DockStyle.Top, Height = 25, TextAlign = ContentAlignment.MiddleCenter };
             card.Controls.Add(lblCount);
             card.Controls.Add(lblName);
+        }
 
-            // Add click handler to show notes in this category
-            card.Click += (s, e) => ShowCategoryNotes(category); // Click event for the entire card
+        /// <summary>
+        /// Adds edit and delete buttons to the category card.
+        /// </summary>
+        /// <param name="card">The card panel.</param>
+        /// <param name="category">The category object.</param>
+        private void AddButtonsToCategoryCard(Panel card, Category category)
+        {
+            Panel buttonsPanel = new Panel { Dock = DockStyle.Bottom, Height = 35 };
 
-            return card;
+            Button btnEdit = new Button { Text = "✎ Edit", FlatStyle = FlatStyle.Flat, Size = new Size(70, 30), Location = new Point(10, 2), BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White };
+            btnEdit.Click += (s, e) => EditCategory(category);
+
+            Button btnDelete = new Button { Text = "🗑 Delete", FlatStyle = FlatStyle.Flat, Size = new Size(70, 30), Location = new Point(90, 2), BackColor = Color.FromArgb(231, 76, 60), ForeColor = Color.White };
+            btnDelete.Click += (s, e) => DeleteCategory(category);
+
+            buttonsPanel.Controls.Add(btnEdit);
+            buttonsPanel.Controls.Add(btnDelete);
+            card.Controls.Add(buttonsPanel);
         }
 
         // ====================================================================
@@ -805,42 +1055,48 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void BtnAddCategory_Click(object sender, EventArgs e)
         {
-            using (var inputBox = new Form()) // Use 'using' for automatic disposal of the Form
+            using (var inputBox = CreateInputDialog("Add New Category"))
             {
-                inputBox.Text = "Add New Category";
-                inputBox.Size = new Size(300, 150);
-                inputBox.StartPosition = FormStartPosition.CenterParent; // Center the dialog over the main form
-                inputBox.FormBorderStyle = FormBorderStyle.FixedDialog; // Prevent resizing
-                inputBox.MaximizeBox = false;
-                inputBox.MinimizeBox = false;
-
-                TextBox txtName = new TextBox();
-                txtName.Size = new Size(200, 25);
-                txtName.Location = new Point(50, 20);
-
-                Button btnOk = new Button();
-                btnOk.Text = "OK";
-                btnOk.DialogResult = DialogResult.OK;
-                btnOk.Location = new Point(50, 60);
-
-                Button btnCancel = new Button();
-                btnCancel.Text = "Cancel";
-                btnCancel.DialogResult = DialogResult.Cancel;
-                btnCancel.Location = new Point(150, 60);
-
-                inputBox.Controls.AddRange(new Control[] { txtName, btnOk, btnCancel });
-                inputBox.AcceptButton = btnOk;   // Allows 'Enter' key to press OK
-                inputBox.CancelButton = btnCancel; // Allows 'Esc' key to press Cancel
-
-                // Check if the dialog was closed with 'OK' and the text box is not empty
-                if (inputBox.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(txtName.Text))
+                if (inputBox.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(inputBox.Controls.OfType<TextBox>().First().Text))
                 {
-                    var category = new Category { Name = txtName.Text };
-                    context.Categories.Add(category); // Add the new entity to the data context
-                    context.SaveChanges(); // Commit changes to the database
-                    btnCategories_Click(this, EventArgs.Empty); // Refresh view to show the new category
+                    string categoryName = inputBox.Controls.OfType<TextBox>().First().Text;
+                    AddNewCategory(categoryName);
+                    btnCategories_Click(this, EventArgs.Empty);
                 }
             }
+        }
+
+        /// <summary>
+        /// Creates an input dialog form for category name.
+        /// </summary>
+        /// <param name="title">Dialog title.</param>
+        /// <returns>The input dialog form.</returns>
+        private Form CreateInputDialog(string title)
+        {
+            var inputBox = new Form { Text = title, Size = new Size(300, 150), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false };
+
+            TextBox txtName = new TextBox { Size = new Size(200, 25), Location = new Point(50, 20) };
+            Button btnOk = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(50, 60) };
+            Button btnCancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(150, 60) };
+
+            inputBox.Controls.Add(txtName);
+            inputBox.Controls.Add(btnOk);
+            inputBox.Controls.Add(btnCancel);
+            inputBox.AcceptButton = btnOk;
+            inputBox.CancelButton = btnCancel;
+
+            return inputBox;
+        }
+
+        /// <summary>
+        /// Adds a new category to the database.
+        /// </summary>
+        /// <param name="name">Category name.</param>
+        private void AddNewCategory(string name)
+        {
+            var category = new Category { Name = name };
+            context.Categories.Add(category);
+            context.SaveChanges();
         }
 
         // ====================================================================
@@ -851,36 +1107,16 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void EditCategory(Category category)
         {
-            using (var inputBox = new Form()) // Use 'using' for automatic disposal of the Form
+            using (var inputBox = CreateInputDialog("Edit Category"))
             {
-                inputBox.Text = "Edit Category";
-                inputBox.Size = new Size(300, 150);
-                inputBox.StartPosition = FormStartPosition.CenterParent;
-                inputBox.FormBorderStyle = FormBorderStyle.FixedDialog;
+                var txtName = inputBox.Controls.OfType<TextBox>().First();
+                txtName.Text = category.Name;
 
-                TextBox txtName = new TextBox();
-                txtName.Text = category.Name; // Pre-fill textbox with the current category name
-                txtName.Size = new Size(200, 25);
-                txtName.Location = new Point(50, 20);
-
-                Button btnOk = new Button();
-                btnOk.Text = "OK";
-                btnOk.DialogResult = DialogResult.OK;
-                btnOk.Location = new Point(50, 60);
-
-                Button btnCancel = new Button();
-                btnCancel.Text = "Cancel";
-                btnCancel.DialogResult = DialogResult.Cancel;
-                btnCancel.Location = new Point(150, 60);
-
-                inputBox.Controls.AddRange(new Control[] { txtName, btnOk, btnCancel });
-
-                // Check if the dialog was closed with 'OK' and the text box is not empty
                 if (inputBox.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(txtName.Text))
                 {
-                    category.Name = txtName.Text; // Update the category object's name
-                    context.SaveChanges(); // Persist the updated name to the database
-                    btnCategories_Click(this, EventArgs.Empty); // Refresh view to show the updated name
+                    category.Name = txtName.Text;
+                    context.SaveChanges();
+                    btnCategories_Click(this, EventArgs.Empty);
                 }
             }
         }
@@ -893,21 +1129,30 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void DeleteCategory(Category category)
         {
-            // Show a confirmation dialog to prevent accidental deletion
-            if (MessageBox.Show("Are you sure you want to delete this category?", "Confirm Delete",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (ConfirmDeletion("Are you sure you want to delete this category?"))
             {
-                if (hasNotes(category))
+                if (HasNotes(category))
                 {
-                    context.Categories.Remove(category); // Mark the entity for deletion
-                    context.SaveChanges(); // Execute the deletion in the database
-                    btnCategories_Click(this, EventArgs.Empty); // Refresh view after deletion
+                    Notifications.Notfy("Can't Remove this Category , Coz it's Content about Some note", this);
                 }
                 else
-                    Notifications.Notfy("Can't Remove this Category , Coz it's Content about Some note", this);
+                {
+                    context.Categories.Remove(category);
+                    context.SaveChanges();
+                    btnCategories_Click(this, EventArgs.Empty);
+                }
             }
         }
 
+        /// <summary>
+        /// Shows a confirmation dialog for deletion.
+        /// </summary>
+        /// <param name="message">Confirmation message.</param>
+        /// <returns>True if confirmed.</returns>
+        private bool ConfirmDeletion(string message)
+        {
+            return MessageBox.Show(message, "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        }
 
         // ==========================================================================
         // Method: hasNotes
@@ -920,12 +1165,10 @@ namespace Digital_Notes_Manager
         //   This method is used before deleting a category to prevent removing a category
         //   that still has notes associated with it.
         // ==========================================================================
-        private bool hasNotes(Category category)
+        private bool HasNotes(Category category)
         {
-            // Use LINQ Any() to determine if any notes exist with the given CategoryId
             return context.Notes.Any(n => n.CategoryId == category.Id);
         }
-
 
         // ====================================================================
         // Search Button Click Handler
@@ -938,138 +1181,152 @@ namespace Digital_Notes_Manager
         {
             try
             {
-                // Clear current content from the main display area
-                mainContentPanel.Controls.Clear();
-
-                // Create search panel
-                Panel searchPanel = new Panel();
-                searchPanel.Dock = DockStyle.Fill;
-                searchPanel.BackColor = Color.FromArgb(248, 249, 250);
-                searchPanel.Padding = new Padding(15);
-
-                // Create search controls
-                TableLayoutPanel searchLayout = new TableLayoutPanel(); // Use TableLayoutPanel for structured layout
-                searchLayout.Dock = DockStyle.Top;
-                searchLayout.ColumnCount = 3;
-                searchLayout.RowCount = 1;
-                searchLayout.Height = 40;
-                searchLayout.Padding = new Padding(5);
-
-                ComboBox cbSearchType = new ComboBox(); // Dropdown for selecting search criteria
-                cbSearchType.Items.AddRange(new string[] {
-                    "Title",
-                    "Content",
-                    "Category",
-                    "Date"
-                });
-                cbSearchType.SelectedIndex = 0;
-                cbSearchType.Width = 150;
-
-                TextBox txtSearchQuery = new TextBox();
-                txtSearchQuery.PlaceholderText = "Enter search term...";
-                txtSearchQuery.Width = 300;
-
-                Button btnDoSearch = new Button();
-                btnDoSearch.Text = "Search";
-                btnDoSearch.BackColor = Color.FromArgb(70, 130, 180);
-                btnDoSearch.ForeColor = Color.White;
-                btnDoSearch.FlatStyle = FlatStyle.Flat;
-                btnDoSearch.Width = 100;
-
-                // Create results panel
-                FlowLayoutPanel resultsPanel = new FlowLayoutPanel(); // Panel to display search results vertically
-                resultsPanel.Dock = DockStyle.Fill;
-                resultsPanel.AutoScroll = true; // Enable scrolling if content exceeds panel size
-                resultsPanel.FlowDirection = FlowDirection.TopDown;
-                resultsPanel.WrapContents = false;
-
-                // Add search handler using a lambda expression for the Click event
-                btnDoSearch.Click += (s, ev) =>
-                {
-                    resultsPanel.Controls.Clear();
-                    string searchType = cbSearchType.SelectedItem.ToString();
-                    string query = txtSearchQuery.Text.Trim();
-
-                    if (string.IsNullOrEmpty(query)) return;
-
-                    var notes = context.Notes
-                        .Include(n => n.Category) // Eagerly load the Category for display/filtering
-                        .Where(n => n.UserId == CurrentUser.Id); // Filter notes by the current logged-in user
-
-                    // Apply search filter based on available properties
-                    switch (searchType)
-                    {
-                        case "Title":
-                            notes = notes.Where(n => n.Title.Contains(query)); // LINQ query for title containment
-                            break;
-                        case "Content":
-                            notes = notes.Where(n => n.ContentRtf.Contains(query)); // Search in Rich Text Format content
-                            break;
-                        case "Category":
-                            notes = notes.Where(n => n.Category.Name.Contains(query)); // Search by category name
-                            break;
-                        case "Date":
-                            if (DateTime.TryParse(query, out DateTime searchDate)) // Attempt to parse the query as a date
-                            {
-                                // Compare only the date component, ignoring the time part for day-level search
-                                notes = notes.Where(n => n.CreatedDate.Date == searchDate.Date);
-                            }
-                            break;
-                    }
-
-                    var results = notes.ToList(); // Execute the LINQ query against the database
-
-                    // Display results
-                    if (results.Any()) // Check if any notes were found
-                    {
-                        foreach (var note in results)
-                        {
-                            var notePanel = CreateSearchResultPanel(note);
-                            resultsPanel.Controls.Add(notePanel);
-                        }
-                    }
-                    else
-                    {
-                        Label lblNoResults = new Label();
-                        lblNoResults.Text = "No results found";
-                        lblNoResults.AutoSize = true;
-                        lblNoResults.Font = new Font("Segoe UI", 10F);
-                        lblNoResults.ForeColor = Color.Gray;
-                        resultsPanel.Controls.Add(lblNoResults);
-                    }
-
-                    // Add result count
-                    Label lblResults = new Label();
-                    lblResults.Text = $"Found {results.Count} results";
-                    lblResults.Dock = DockStyle.Top;
-                    lblResults.Padding = new Padding(0, 10, 0, 10);
-                    resultsPanel.Controls.Add(lblResults);
-                };
-
-                // Add controls to layout
-                searchLayout.Controls.Add(cbSearchType, 0, 0);
-                searchLayout.Controls.Add(txtSearchQuery, 1, 0);
-                searchLayout.Controls.Add(btnDoSearch, 2, 0);
-
-                // Add layouts to panel
-                // Add resultsPanel first so it appears below searchLayout (which is DockStyle.Top)
-                searchPanel.Controls.Add(resultsPanel);
-                searchPanel.Controls.Add(searchLayout);
-
-                // Add to main panel
-                mainContentPanel.Controls.Add(searchPanel);
-
-                // Update selected button appearance
-                btnSearch.BackColor = Color.FromArgb(70, 130, 180);
-                btnNotes.BackColor = Color.FromArgb(55, 55, 60);
-                btnCategories.BackColor = Color.FromArgb(55, 55, 60);
-                btnSettings.BackColor = Color.FromArgb(55, 55, 60);
+                InitializeSearchInterface();
+                UpdateSidebarButtonColors(btnSearch);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in search: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error in search: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Initializes the search panel and controls.
+        /// </summary>
+        private void InitializeSearchInterface()
+        {
+            mainContentPanel.Controls.Clear();
+            Panel searchPanel = CreateSearchPanel();
+            TableLayoutPanel searchLayout = CreateSearchLayout();
+            FlowLayoutPanel resultsPanel = CreateResultsPanel();
+            AddSearchControlsToLayout(searchLayout, resultsPanel);
+
+            searchPanel.Controls.Add(resultsPanel);
+            searchPanel.Controls.Add(searchLayout);
+            mainContentPanel.Controls.Add(searchPanel);
+        }
+
+        /// <summary>
+        /// Creates the search panel.
+        /// </summary>
+        /// <returns>The search panel.</returns>
+        private Panel CreateSearchPanel()
+        {
+            return new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 249, 250), Padding = new Padding(15) };
+        }
+
+        /// <summary>
+        /// Creates the layout for search controls.
+        /// </summary>
+        /// <returns>The table layout panel.</returns>
+        private TableLayoutPanel CreateSearchLayout()
+        {
+            TableLayoutPanel searchLayout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 3, RowCount = 1, Height = 40, Padding = new Padding(5) };
+            return searchLayout;
+        }
+
+        /// <summary>
+        /// Creates the results panel for search.
+        /// </summary>
+        /// <returns>The flow layout panel for results.</returns>
+        private FlowLayoutPanel CreateResultsPanel()
+        {
+            return new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        }
+
+        /// <summary>
+        /// Adds search controls (combo, text, button) to the layout.
+        /// </summary>
+        /// <param name="searchLayout">The layout panel.</param>
+        /// <param name="resultsPanel">The results panel.</param>
+        private void AddSearchControlsToLayout(TableLayoutPanel searchLayout, FlowLayoutPanel resultsPanel)
+        {
+            ComboBox cbSearchType = new ComboBox { Items = { "Title", "Content", "Category", "Date" }, SelectedIndex = 0, Width = 150 };
+            TextBox txtSearchQuery = new TextBox { PlaceholderText = "Enter search term...", Width = 300 };
+            Button btnDoSearch = new Button { Text = "Search", BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Width = 100 };
+            btnDoSearch.Click += (s, ev) => PerformNoteSearch(txtSearchQuery.Text, cbSearchType.SelectedItem.ToString(), resultsPanel);
+
+            searchLayout.Controls.Add(cbSearchType, 0, 0);
+            searchLayout.Controls.Add(txtSearchQuery, 1, 0);
+            searchLayout.Controls.Add(btnDoSearch, 2, 0);
+        }
+
+        /// <summary>
+        /// Performs the note search and displays results.
+        /// </summary>
+        /// <param name="query">Search query.</param>
+        /// <param name="searchType">Type of search.</param>
+        /// <param name="resultsPanel">Panel to display results.</param>
+        private void PerformNoteSearch(string query, string searchType, FlowLayoutPanel resultsPanel)
+        {
+            resultsPanel.Controls.Clear();
+            if (string.IsNullOrEmpty(query)) return;
+
+            var notes = GetFilteredNotes(query, searchType).ToList();
+            DisplaySearchResults(notes, resultsPanel);
+            AddResultCountLabel(notes.Count, resultsPanel);
+        }
+
+        /// <summary>
+        /// Gets filtered notes based on search type and query.
+        /// </summary>
+        /// <param name="query">Search query.</param>
+        /// <param name="searchType">Type of search.</param>
+        /// <returns>Filtered notes.</returns>
+        private IQueryable<Note> GetFilteredNotes(string query, string searchType)
+        {
+            var notes = context.Notes.Include(n => n.Category).Where(n => n.UserId == CurrentUser.Id);
+
+            switch (searchType)
+            {
+                case "Title":
+                    notes = notes.Where(n => n.Title.Contains(query));
+                    break;
+                case "Content":
+                    notes = notes.Where(n => n.ContentRtf.Contains(query));
+                    break;
+                case "Category":
+                    notes = notes.Where(n => n.Category.Name.Contains(query));
+                    break;
+                case "Date":
+                    if (DateTime.TryParse(query, out DateTime searchDate))
+                        notes = notes.Where(n => n.CreatedDate.Date == searchDate.Date);
+                    break;
+            }
+            return notes;
+        }
+
+        /// <summary>
+        /// Displays search results in the panel.
+        /// </summary>
+        /// <param name="notes">List of notes.</param>
+        /// <param name="resultsPanel">Results panel.</param>
+        private void DisplaySearchResults(List<Note> notes, FlowLayoutPanel resultsPanel)
+        {
+            if (notes.Any())
+            {
+                foreach (var note in notes)
+                {
+                    var notePanel = CreateSearchResultPanel(note);
+                    resultsPanel.Controls.Add(notePanel);
+                }
+            }
+            else
+            {
+                Label lblNoResults = new Label { Text = "No results found", AutoSize = true, Font = new Font("Segoe UI", 10F), ForeColor = Color.Gray };
+                resultsPanel.Controls.Add(lblNoResults);
+            }
+        }
+
+        /// <summary>
+        /// Adds a label showing the number of results.
+        /// </summary>
+        /// <param name="count">Number of results.</param>
+        /// <param name="resultsPanel">Results panel.</param>
+        private void AddResultCountLabel(int count, FlowLayoutPanel resultsPanel)
+        {
+            Label lblResults = new Label { Text = $"Found {count} results", Dock = DockStyle.Top, Padding = new Padding(0, 10, 0, 10) };
+            resultsPanel.Controls.Add(lblResults);
         }
 
         // ====================================================================
@@ -1080,40 +1337,17 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private Panel CreateSearchResultPanel(Note note)
         {
-            Panel panel = new Panel();
-            // Set width relative to the container panel
-            panel.Size = new Size(mainContentPanel.Width - 50, 80);
-            panel.BackColor = Color.White;
-            panel.Padding = new Padding(10);
-            panel.Margin = new Padding(0, 0, 0, 10);
-            panel.BorderStyle = BorderStyle.FixedSingle;
+            Panel panel = new Panel { Size = new Size(mainContentPanel.Width - 50, 80), BackColor = Color.White, Padding = new Padding(10), Margin = new Padding(0, 0, 0, 10), BorderStyle = BorderStyle.FixedSingle };
 
-            // Title
-            Label lblTitle = new Label();
-            lblTitle.Text = note.Title;
-            lblTitle.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
-            lblTitle.Location = new Point(10, 10);
-            lblTitle.AutoSize = true;
+            Label lblTitle = new Label { Text = note.Title, Font = new Font("Segoe UI", 11f, FontStyle.Bold), Location = new Point(10, 10), AutoSize = true };
+            Label lblCategory = new Label { Text = $"Category: {note.Category?.Name ?? "Uncategorized"}", Location = new Point(10, 35), ForeColor = Color.FromArgb(70, 130, 180), AutoSize = true };
+            Label lblDate = new Label { Text = note.CreatedDate.ToString("dd/MM/yyyy HH:mm"), Location = new Point(10, 55), ForeColor = Color.Gray, AutoSize = true };
 
-            // Category
-            Label lblCategory = new Label();
-            // Use the null-conditional operator '?.' for safe access to Category Name, providing a default if null
-            lblCategory.Text = $"Category: {note.Category?.Name ?? "Uncategorized"}";
-            lblCategory.Location = new Point(10, 35);
-            lblCategory.ForeColor = Color.FromArgb(70, 130, 180);
-            lblCategory.AutoSize = true;
+            panel.Controls.Add(lblTitle);
+            panel.Controls.Add(lblCategory);
+            panel.Controls.Add(lblDate);
 
-            // Date
-            Label lblDate = new Label();
-            lblDate.Text = note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
-            lblDate.Location = new Point(10, 55);
-            lblDate.ForeColor = Color.Gray;
-            lblDate.AutoSize = true;
-
-            panel.Controls.AddRange(new Control[] { lblTitle, lblCategory, lblDate });
-
-            // Add click handler to open note
-            panel.Click += (s, e) => OpenNote(note); // Attach an event to open the full note editor
+            panel.Click += (s, e) => OpenNote(note);
             return panel;
         }
 
@@ -1124,7 +1358,6 @@ namespace Digital_Notes_Manager
         // ====================================================================
         public void RefreshNotes()
         {
-            // Simulate a click on the Notes button to reload the main note list
             btnNotes_Click(btnNotes, EventArgs.Empty);
         }
 
@@ -1139,51 +1372,73 @@ namespace Digital_Notes_Manager
         {
             try
             {
-                // Store original formatting before opening the editor
                 string originalRtf = note.ContentRtf;
                 string originalTitle = note.Title;
-                int? originalCategoryId = note.CategoryId; // Store the original CategoryId
+                int? originalCategoryId = note.CategoryId;
 
-                // Create and show note editor form with the existing note
                 NoteEditorForm editor = new NoteEditorForm(note);
-                editor.StartPosition = FormStartPosition.CenterScreen;
-                editor.FormBorderStyle = FormBorderStyle.Sizable;
-                editor.WindowState = FormWindowState.Normal;
+                ConfigureNoteEditor(editor);
 
-                // Subscribe to form closing event using a lambda expression
-                editor.FormClosing += (s, e) =>
-                {
-                    // Check if the form was closed by the user (Cancel or X) and not by an OK/Save action
-                    if (e.CloseReason == CloseReason.UserClosing &&
-                        ((s as Form)?.DialogResult == DialogResult.Cancel ||
-                         (s as Form)?.DialogResult == null))
-                    {
-                        // User clicked Cancel or X button - restore original formatting
-                        using (var context = new DigitalNotesManagerSystemDBContext()) // Create a new context for restoration
-                        {
-                            var noteToRestore = context.Notes.Find(note.Id); // Find the note entity in a fresh context
-                            if (noteToRestore != null)
-                            {
-                                // Rollback changes to the original values
-                                noteToRestore.ContentRtf = originalRtf;
-                                noteToRestore.Title = originalTitle;
-                                noteToRestore.CategoryId = originalCategoryId;
-                                noteToRestore.ModifiedDate = note.ModifiedDate; // Keep original modified date
-                                context.SaveChanges(); // Persist the rollback
-                            }
-                        }
-                    }
-
-                    // Refresh notes list regardless of save or cancel
-                    RefreshNotes();
-                };
-
-                editor.Show(); // Display the non-modal form
+                editor.FormClosing += (sender, e) => HandleNoteEditorClosing(sender, e, note, originalRtf, originalTitle, originalCategoryId);
+                editor.Show();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error opening note: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error opening note: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Configures the note editor form properties.
+        /// </summary>
+        /// <param name="editor">The editor form.</param>
+        private void ConfigureNoteEditor(NoteEditorForm editor)
+        {
+            editor.StartPosition = FormStartPosition.CenterScreen;
+            editor.FormBorderStyle = FormBorderStyle.Sizable;
+            editor.WindowState = FormWindowState.Normal;
+        }
+
+        /// <summary>
+        /// Handles the closing of the note editor, restoring original if canceled.
+        /// </summary>
+        /// <param name="sender">The sender object.</param>
+        /// <param name="e">Closing event args.</param>
+        /// <param name="note">The note.</param>
+        /// <param name="originalRtf">Original RTF content.</param>
+        /// <param name="originalTitle">Original title.</param>
+        /// <param name="originalCategoryId">Original category ID.</param>
+        private void HandleNoteEditorClosing(object sender, FormClosingEventArgs e, Note note, string originalRtf, string originalTitle, int? originalCategoryId)
+        {
+            if (e.CloseReason == CloseReason.UserClosing &&
+                (e.CloseReason == CloseReason.UserClosing || (sender as Form)?.DialogResult == null))
+            {
+                RestoreNoteOriginalState(note.Id, originalRtf, originalTitle, originalCategoryId, note.ModifiedDate ?? DateTime.Now);
+            }
+            RefreshNotes();
+        }
+
+        /// <summary>
+        /// Restores the note to its original state in the database.
+        /// </summary>
+        /// <param name="noteId">Note ID.</param>
+        /// <param name="originalRtf">Original RTF.</param>
+        /// <param name="originalTitle">Original title.</param>
+        /// <param name="originalCategoryId">Original category ID.</param>
+        /// <param name="modifiedDate">Modified date.</param>
+        private void RestoreNoteOriginalState(int noteId, string originalRtf, string originalTitle, int? originalCategoryId, DateTime modifiedDate)
+        {
+            using (var context = new DigitalNotesManagerSystemDBContext())
+            {
+                var noteToRestore = context.Notes.Find(noteId);
+                if (noteToRestore != null)
+                {
+                    noteToRestore.ContentRtf = originalRtf;
+                    noteToRestore.Title = originalTitle;
+                    noteToRestore.CategoryId = originalCategoryId;
+                    noteToRestore.ModifiedDate = modifiedDate;
+                    context.SaveChanges();
+                }
             }
         }
 
@@ -1197,60 +1452,73 @@ namespace Digital_Notes_Manager
         {
             try
             {
-                // Clear current content
-                mainContentPanel.Controls.Clear();
-
-                // Create settings panel
-                Panel settingsPanel = new Panel();
-                settingsPanel.Dock = DockStyle.Fill;
-                settingsPanel.BackColor = Color.FromArgb(248, 249, 250);
-                settingsPanel.Padding = new Padding(20);
-
-                // Create settings controls
-                TableLayoutPanel settingsLayout = new TableLayoutPanel();
-                settingsLayout.Dock = DockStyle.Top;
-                settingsLayout.AutoSize = true;
-                settingsLayout.ColumnCount = 2;
-                // Set column widths using percentages for responsive layout
-                settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
-                settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70F));
-                settingsLayout.Padding = new Padding(10);
-
-                // Add settings options by calling helper methods
-                AddSettingRow(settingsLayout, "Default View:", CreateViewComboBox());
-                AddSettingRow(settingsLayout, "Auto-Save:", CreateCheckBox("Enable auto-save every 5 minutes"));
-                AddSettingRow(settingsLayout, "Theme:", CreateThemeComboBox());
-                AddSettingRow(settingsLayout, "Font Size:", CreateFontSizeComboBox());
-                AddSettingRow(settingsLayout, "Language:", CreateLanguageComboBox());
-
-                // Add save button
-                Button btnSaveSettings = new Button();
-                btnSaveSettings.Text = "Save Settings";
-                btnSaveSettings.BackColor = Color.FromArgb(70, 130, 180);
-                btnSaveSettings.ForeColor = Color.White;
-                btnSaveSettings.FlatStyle = FlatStyle.Flat;
-                btnSaveSettings.Size = new Size(120, 35);
-                // Position the save button below the TableLayoutPanel
-                btnSaveSettings.Location = new Point(20, settingsLayout.Bottom + 20);
-
-                // Add controls to panel
-                settingsPanel.Controls.Add(btnSaveSettings);
-                settingsPanel.Controls.Add(settingsLayout);
-
-                // Add to main panel
-                mainContentPanel.Controls.Add(settingsPanel);
-
-                // Update selected button appearance
-                btnSettings.BackColor = Color.FromArgb(70, 130, 180);
-                btnNotes.BackColor = Color.FromArgb(55, 55, 60);
-                btnCategories.BackColor = Color.FromArgb(55, 55, 60);
-                btnSearch.BackColor = Color.FromArgb(55, 55, 60);
+                InitializeSettingsInterface();
+                UpdateSidebarButtonColors(btnSettings);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading settings: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error loading settings: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Initializes the settings panel and controls.
+        /// </summary>
+        private void InitializeSettingsInterface()
+        {
+            mainContentPanel.Controls.Clear();
+            Panel settingsPanel = CreateSettingsPanel();
+            TableLayoutPanel settingsLayout = CreateSettingsLayout();
+            AddSettingsOptions(settingsLayout);
+            Button btnSaveSettings = CreateSaveSettingsButton(settingsLayout);
+            settingsPanel.Controls.Add(btnSaveSettings);
+            settingsPanel.Controls.Add(settingsLayout);
+            mainContentPanel.Controls.Add(settingsPanel);
+        }
+
+        /// <summary>
+        /// Creates the settings panel.
+        /// </summary>
+        /// <returns>The settings panel.</returns>
+        private Panel CreateSettingsPanel()
+        {
+            return new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 249, 250), Padding = new Padding(20) };
+        }
+
+        /// <summary>
+        /// Creates the layout for settings.
+        /// </summary>
+        /// <returns>The table layout panel.</returns>
+        private TableLayoutPanel CreateSettingsLayout()
+        {
+            TableLayoutPanel settingsLayout = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(10) };
+            settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70F));
+            return settingsLayout;
+        }
+
+        /// <summary>
+        /// Adds all setting options to the layout.
+        /// </summary>
+        /// <param name="settingsLayout">The layout panel.</param>
+        private void AddSettingsOptions(TableLayoutPanel settingsLayout)
+        {
+            AddSettingRow(settingsLayout, "Default View:", CreateViewComboBox());
+            AddSettingRow(settingsLayout, "Auto-Save:", CreateCheckBox("Enable auto-save every 5 minutes"));
+            AddSettingRow(settingsLayout, "Theme:", CreateThemeComboBox());
+            AddSettingRow(settingsLayout, "Font Size:", CreateFontSizeComboBox());
+            AddSettingRow(settingsLayout, "Language:", CreateLanguageComboBox());
+        }
+
+        /// <summary>
+        /// Creates the save settings button.
+        /// </summary>
+        /// <returns>The save button.</returns>
+        private Button CreateSaveSettingsButton(TableLayoutPanel settingsLayout)
+        {
+            Button btnSaveSettings = new Button { Text = "Save Settings", BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Size = new Size(120, 35) };
+            btnSaveSettings.Location = new Point(20, settingsLayout.Bottom + 20);
+            return btnSaveSettings;
         }
 
         // ====================================================================
@@ -1259,18 +1527,12 @@ namespace Digital_Notes_Manager
         // A helper method to easily add a label and a control (like a ComboBox 
         // or CheckBox) as a new row in a TableLayoutPanel for settings.
         // ====================================================================
-        private void AddSettingRow(TableLayoutPanel layout, string label, Control control)
+        private void AddSettingRow(TableLayoutPanel layout, string labelText, Control control)
         {
-            Label lbl = new Label();
-            lbl.Text = label;
-            lbl.Dock = DockStyle.Fill;
-            lbl.TextAlign = ContentAlignment.MiddleRight;
-            lbl.Padding = new Padding(0, 0, 10, 0);
+            Label lbl = new Label { Text = labelText, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 10, 0) };
 
-            // Increment row count and style for the new setting
-            layout.RowCount = layout.RowCount + 1;
+            layout.RowCount++;
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            // Add Label to column 0 and Control to column 1
             layout.Controls.Add(lbl, 0, layout.RowCount - 1);
             layout.Controls.Add(control, 1, layout.RowCount - 1);
         }
@@ -1346,86 +1608,103 @@ namespace Digital_Notes_Manager
         // ====================================================================
         private void btnLogout_Click(object sender, EventArgs e)
         {
-            // Show a confirmation dialog before logging out
-            if (MessageBox.Show("Are you sure you want to log out?", "Confirm Logout",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (ConfirmLogout())
             {
-                // Close the current form and show the login form
                 this.Close();
-                Application.Restart(); // Advanced: Restarts the application instance to re-launch the startup form
+                Application.Restart();
             }
-        }/// <summary>
-         /// يمسح لوحة المحتوى الرئيسية ويعرض الملاحظات الخاصة بالفئة المحددة (Category) داخل عنصر تحكم NotesDisplayControl.
-         /// </summary>
+        }
+
+        /// <summary>
+        /// Confirms logout with the user.
+        /// </summary>
+        /// <returns>True if confirmed.</returns>
+        private bool ConfirmLogout()
+        {
+            return MessageBox.Show("Are you sure you want to log out?", "Confirm Logout", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        }
+
+        /// <summary>
+        /// يمسح لوحة المحتوى الرئيسية ويعرض الملاحظات الخاصة بالفئة المحددة (Category) داخل عنصر تحكم NotesDisplayControl.
+        /// </summary>
         private void ShowCategoryNotes(Category category)
         {
             try
             {
-                // Clear current content
                 mainContentPanel.Controls.Clear();
 
-                // Create new NotesDisplayControl
                 NotesDisplayControl noteControl = new NotesDisplayControl();
                 mainContentPanel.Controls.Add(noteControl);
                 noteControl.Dock = DockStyle.Fill;
 
-                // Get notes from database for this category
-                var notes = context.Notes
-                    .Where(n => n.CategoryId == category.Id && n.UserId == CurrentUser.Id)
-                    .OrderByDescending(n => n.CreatedDate)
-                    .ToList();
+                var notes = GetNotesForCategory(category);
+                var noteItems = ConvertNotesToDisplayItems(notes);
 
-                // Convert to NoteItem objects
-                var noteItems = notes.Select(n => new NotesDisplayControl.NoteItem
-                {
-                    Title = n.Title,
-                    Category = category.Name,
-                    Content = n.ContentRtf,
-                    CreatedDate = n.CreatedDate
-                }).ToList();
-
-                // Add header to show current category
-                Label lblHeader = new Label();
-                lblHeader.Text = $"Notes in category: {category.Name}";
-                lblHeader.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
-                lblHeader.ForeColor = Color.FromArgb(70, 130, 180);
-                lblHeader.Dock = DockStyle.Top;
-                lblHeader.Height = 40;
-                lblHeader.TextAlign = ContentAlignment.MiddleCenter;
-                mainContentPanel.Controls.Add(lblHeader);
-
-                // Add back button
-                Button btnBack = new Button();
-                btnBack.Text = "← Back to Categories";
-                btnBack.Font = new Font("Segoe UI", 9f);
-                btnBack.FlatStyle = FlatStyle.Flat;
-                btnBack.BackColor = Color.FromArgb(70, 130, 180);
-                btnBack.ForeColor = Color.White;
-                btnBack.Size = new Size(150, 30);
-                btnBack.Location = new Point(10, 5);
-                btnBack.Click += (s, e) => btnCategories_Click(this, EventArgs.Empty);
-                mainContentPanel.Controls.Add(btnBack);
-
-                // Set and display notes
-                noteControl.SetNotes(noteItems);
-                noteControl.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
-
-                // Add label for empty category
-                if (!noteItems.Any())
-                {
-                    Label lblEmpty = new Label();
-                    lblEmpty.Text = "No notes in this category";
-                    lblEmpty.Font = new Font("Segoe UI", 10f);
-                    lblEmpty.ForeColor = Color.Gray;
-                    lblEmpty.Dock = DockStyle.Fill;
-                    lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
-                    mainContentPanel.Controls.Add(lblEmpty);
-                }
+                AddCategoryHeader(category.Name);
+                AddBackToCategoriesButton();
+                DisplayCategoryNotes(noteControl, noteItems);
+                AddEmptyCategoryLabelIfNeeded(noteItems);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading category notes: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error loading category notes: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Gets notes for a specific category.
+        /// </summary>
+        /// <param name="category">The category.</param>
+        /// <returns>List of notes.</returns>
+        private List<Note> GetNotesForCategory(Category category)
+        {
+            return context.Notes
+                .Where(n => n.CategoryId == category.Id && n.UserId == CurrentUser.Id)
+                .OrderByDescending(n => n.CreatedDate)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Adds a header label for the category.
+        /// </summary>
+        /// <param name="categoryName">Category name.</param>
+        private void AddCategoryHeader(string categoryName)
+        {
+            Label lblHeader = new Label { Text = $"Notes in category: {categoryName}", Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = Color.FromArgb(70, 130, 180), Dock = DockStyle.Top, Height = 40, TextAlign = ContentAlignment.MiddleCenter };
+            mainContentPanel.Controls.Add(lblHeader);
+        }
+
+        /// <summary>
+        /// Adds a back button to return to categories.
+        /// </summary>
+        private void AddBackToCategoriesButton()
+        {
+            Button btnBack = new Button { Text = "← Back to Categories", Font = new Font("Segoe UI", 9f), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White, Size = new Size(150, 30), Location = new Point(10, 5) };
+            btnBack.Click += (s, e) => btnCategories_Click(this, EventArgs.Empty);
+            mainContentPanel.Controls.Add(btnBack);
+        }
+
+        /// <summary>
+        /// Displays notes in the category.
+        /// </summary>
+        /// <param name="noteControl">The notes control.</param>
+        /// <param name="noteItems">List of note items.</param>
+        private void DisplayCategoryNotes(NotesDisplayControl noteControl, List<NotesDisplayControl.NoteItem> noteItems)
+        {
+            noteControl.SetNotes(noteItems);
+            noteControl.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
+        }
+
+        /// <summary>
+        /// Adds a label if the category has no notes.
+        /// </summary>
+        /// <param name="noteItems">List of note items.</param>
+        private void AddEmptyCategoryLabelIfNeeded(List<NotesDisplayControl.NoteItem> noteItems)
+        {
+            if (!noteItems.Any())
+            {
+                Label lblEmpty = new Label { Text = "No notes in this category", Font = new Font("Segoe UI", 10f), ForeColor = Color.Gray, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
+                mainContentPanel.Controls.Add(lblEmpty);
             }
         }
 
@@ -1443,196 +1722,171 @@ namespace Digital_Notes_Manager
         /// </summary>
         private void InitializeSidebarLogic()
         {
-            // Notes Section
             btnNotes.Click += (s, e) =>
             {
                 LoadNotes();
-                UpdateSelectedButton(btnNotes);
+                UpdateSidebarButtonColors(btnNotes);
             };
 
-            // Categories Section
             btnCategories.Click += (s, e) =>
             {
                 LoadCategories();
-                UpdateSelectedButton(btnCategories);
+                UpdateSidebarButtonColors(btnCategories);
             };
 
-            // Search Section
             btnSearch.Click += (s, e) =>
             {
                 InitializeSearchPanel();
-                UpdateSelectedButton(btnSearch);
+                UpdateSidebarButtonColors(btnSearch);
             };
 
-            // Settings Section
             btnSettings.Click += (s, e) =>
             {
                 InitializeSettingsPanel();
-                UpdateSelectedButton(btnSettings);
+                UpdateSidebarButtonColors(btnSettings);
             };
-
-            void UpdateSelectedButton(Button selectedButton)
-            {
-                Color selectedColor = Color.FromArgb(70, 130, 180);
-                Color defaultColor = Color.FromArgb(55, 55, 60);
-
-                btnNotes.BackColor = btnNotes == selectedButton ? selectedColor : defaultColor;
-                btnCategories.BackColor = btnCategories == selectedButton ? selectedColor : defaultColor;
-                btnSearch.BackColor = btnSearch == selectedButton ? selectedColor : defaultColor;
-                btnSettings.BackColor = btnSettings == selectedButton ? selectedColor : defaultColor;
-            }
         }
+
         /// <summary>
         /// يقوم بتهيئة منطق القائمة العلوية (Menu Bar) وربط عناصرها بالوظائف الخاصة بها (مثل: إنشاء، حفظ، قص، عرض).
         /// </summary>
         private void InitializeMenuLogic()
         {
-            // File Menu
-            fileNewNoteMenuItem.Click += (s, e) =>
-            {
-                var editor = new NoteEditorForm(CurrentUser.Id);
-                editor.Show();
-            };
-
-            fileSaveMenuItem.Click += (s, e) =>
-            {
-                var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                if (noteControl?.GetSelectedNote() != null)
-                {
-                    // Save current note
-                    context.SaveChanges();
-                    Notifications.Notfy("Note saved successfully!", this);
-                }
-            };
-
-            // Edit Menu
-            editToolStripMenuItem.DropDownOpening += (s, e) =>
-            {
-                var hasSelectedNote = mainContentPanel.Controls.OfType<NotesDisplayControl>()
-                    .FirstOrDefault()?.GetSelectedNote() != null;
-
-                // Only enable copy/paste when a note is selected
-                // Only enable copy/paste when a note is selected
-                // Only enable copy/paste when a note is selected
-                cutToolStripMenuItem.Enabled = hasSelectedNote;
-                copyToolStripMenuItem.Enabled = hasSelectedNote;
-                pasteToolStripMenuItem.Enabled = Clipboard.ContainsText();
-            };
-
-            // **ملحوظة:** يوجد تكرار كبير لمعالجات الأحداث (Click handlers) الخاصة بالـ Cut/Copy/Paste في هذا الجزء.
-            // تم حذف التكرارات هنا لتجنب إطالة الكود، ولكنها كانت موجودة في الكود الأصلي المرسل.
-
-            // ... (تم حذف التكرارات المماثلة لدالة cutToolStripMenuItem.Click، copyToolStripMenuItem.Click، pasteToolStripMenuItem.Click) ...
-
-
-            // View Menu
-            titleOnlyMenuItem.Click += (s, e) =>
-            {
-                var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                noteControl?.RefreshDisplay(NotesDisplayControl.ViewMode.TitleOnly);
-            };
-
-            overviewMenuItem.Click += (s, e) =>
-            {
-                var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                noteControl?.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
-            };
-
-            // Export Menu
-            fileExportAsMenuItem.Click += (s, e) =>
-            {
-                var selectedNote = mainContentPanel.Controls.OfType<NotesDisplayControl>()
-                    .FirstOrDefault()?.GetSelectedNote();
-                if (selectedNote != null)
-                {
-                    using (SaveFileDialog sfd = new SaveFileDialog())
-                    {
-                        sfd.Filter = "Rich Text Format|*.rtf|Text File|*.txt|All Files|*.*";
-                        if (sfd.ShowDialog() == DialogResult.OK)
-                        {
-                            File.WriteAllText(sfd.FileName, selectedNote.Content);
-                            Notifications.Notfy("Note exported successfully!", this);
-                        }
-                    }
-                }
-            };
+            fileNewNoteMenuItem.Click += HandleFileNewNote;
+            fileSaveMenuItem.Click += HandleFileSave;
+            editToolStripMenuItem.DropDownOpening += HandleEditMenuOpening;
+            titleOnlyMenuItem.Click += HandleViewTitleOnly;
+            overviewMenuItem.Click += HandleViewOverview;
+            fileExportAsMenuItem.Click += HandleFileExport;
+            // Note: Removed duplicated cut/copy/paste handlers for brevity.
         }
 
         /// <summary>
-        /// يقوم بتهيئة منطق قائمة المستخدم (User Profile) ومعالجة أحداث النقر على الصورة وتغيير الصورة وتسجيل الخروج.
+        /// Handles creating a new note.
+        /// </summary>
+        private void HandleFileNewNote(object s, EventArgs e)
+        {
+            var editor = new NoteEditorForm(CurrentUser.Id);
+            editor.Show();
+        }
+
+        /// <summary>
+        /// Handles saving the current note.
+        /// </summary>
+        private void HandleFileSave(object s, EventArgs e)
+        {
+            var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+            if (noteControl?.GetSelectedNote() != null)
+            {
+                context.SaveChanges();
+                Notifications.Notfy("Note saved successfully!", this);
+            }
+        }
+
+        /// <summary>
+        /// Handles the opening of the edit menu, enabling items based on selection.
+        /// </summary>
+        private void HandleEditMenuOpening(object s, EventArgs e)
+        {
+            var hasSelectedNote = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault()?.GetSelectedNote() != null;
+            cutToolStripMenuItem.Enabled = hasSelectedNote;
+            copyToolStripMenuItem.Enabled = hasSelectedNote;
+            pasteToolStripMenuItem.Enabled = Clipboard.ContainsText();
+        }
+
+        /// <summary>
+        /// Handles view mode: Title Only.
+        /// </summary>
+        private void HandleViewTitleOnly(object s, EventArgs e)
+        {
+            var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+            noteControl?.RefreshDisplay(NotesDisplayControl.ViewMode.TitleOnly);
+        }
+
+        /// <summary>
+        /// Handles view mode: Overview.
+        /// </summary>
+        private void HandleViewOverview(object s, EventArgs e)
+        {
+            var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+            noteControl?.RefreshDisplay(NotesDisplayControl.ViewMode.Overview);
+        }
+
+        /// <summary>
+        /// Handles exporting the selected note.
+        /// </summary>
+        private void HandleFileExport(object s, EventArgs e)
+        {
+            var selectedNote = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault()?.GetSelectedNote();
+            if (selectedNote != null)
+            {
+                using (SaveFileDialog sfd = new SaveFileDialog { Filter = "Rich Text Format|*.rtf|Text File|*.txt|All Files|*.*" })
+                {
+                    if (sfd.ShowDialog() == DialogResult.OK)
+                    {
+                        File.WriteAllText(sfd.FileName, selectedNote.Content);
+                        Notifications.Notfy("Note exported successfully!", this);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// يقوم بتهيئة قائمة المستخدم (User Profile) ومعالجة أحداث النقر على الصورة وتغيير الصورة وتسجيل الخروج.
         /// </summary>
         private void InitializeUserProfileLogic()
         {
-            void ShowUserProfileMenu()
-            {
-                // تحديث معلومات القائمة
-                name.Text = CurrentUser.Name;
-                emial.Text = CurrentUser.Email;
-
-                // تنظيف وإضافة العناصر
-                userProfileMenu.Items.Clear();
-                userProfileMenu.Items.AddRange(new ToolStripItem[] {
-            name,
-            emial,
-            new ToolStripSeparator(),
-            myAccountMenuItem,
-            changePhotoMenuItem,
-            new ToolStripSeparator(),
-            signOutMenuItem
-        });
-
-                // عرض القائمة تحت صورة المستخدم
-                var locationPoint = userProfilePicture.PointToScreen(
-                    new Point(0, userProfilePicture.Height));
-                userProfileMenu.Show(locationPoint);
-            }
-
-            // إضافة معالجات الأحداث
             userProfilePicture.Click += (s, e) => ShowUserProfileMenu();
 
-            myAccountMenuItem.Click += (s, e) =>
-            {
-                var user = context.Users.Find(CurrentUser.Id);
-                if (user != null)
-                {
-                    // عرض معلومات الحساب
-                    MessageBox.Show($"Name: {user.Name}\nEmail: {user.Email}\nPhone: {user.Phone}",
-                        "Account Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-            };
+            myAccountMenuItem.Click += HandleMyAccountClick;
+            changePhotoMenuItem.Click += HandleChangePhotoClick;
+            signOutMenuItem.Click += HandleSignOutClick;
+        }
 
-            changePhotoMenuItem.Click += async (s, e) =>
+        /// <summary>
+        /// Handles showing the user's account information.
+        /// </summary>
+        private void HandleMyAccountClick(object s, EventArgs e)
+        {
+            var user = context.Users.Find(CurrentUser.Id);
+            if (user != null)
             {
-                using (OpenFileDialog ofd = new OpenFileDialog())
+                MessageBox.Show($"Name: {user.Name}\nEmail: {user.Email}\nPhone: {user.Phone}", "Account Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        /// <summary>
+        /// Handles changing the profile photo.
+        /// </summary>
+        private async void HandleChangePhotoClick(object s, EventArgs e)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Image Files|*.jpg;*.jpeg;*.png;*.gif;*.bmp" })
+            {
+                if (ofd.ShowDialog() == DialogResult.OK)
                 {
-                    ofd.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.gif;*.bmp";
-                    if (ofd.ShowDialog() == DialogResult.OK)
+                    var user = context.Users.Find(CurrentUser.Id);
+                    if (user != null)
                     {
-                        var user = context.Users.Find(CurrentUser.Id);
-                        if (user != null)
-                        {
-                            user.ImagePath = ofd.FileName;
-                            await context.SaveChangesAsync();
-
-                            // تحديث صورة المستخدم
-                            if (File.Exists(ofd.FileName))
-                                userProfilePicture.ImageLocation = ofd.FileName;
-
-                            Notifications.Notfy("Profile picture updated successfully!", this);
-                        }
+                        user.ImagePath = ofd.FileName;
+                        await context.SaveChangesAsync();
+                        if (File.Exists(ofd.FileName))
+                            userProfilePicture.ImageLocation = ofd.FileName;
+                        Notifications.Notfy("Profile picture updated successfully!", this);
                     }
                 }
-            };
+            }
+        }
 
-            signOutMenuItem.Click += (s, e) =>
+        /// <summary>
+        /// Handles sign out.
+        /// </summary>
+        private void HandleSignOutClick(object s, EventArgs e)
+        {
+            if (MessageBox.Show("Are you sure you want to sign out?", "Sign Out", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
-                if (MessageBox.Show("Are you sure you want to sign out?",
-                    "Sign Out", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                {
-                    this.Close();
-                    Application.Restart();
-                }
-            };
+                this.Close();
+                Application.Restart();
+            }
         }
 
         /// <summary>
@@ -1642,14 +1896,24 @@ namespace Digital_Notes_Manager
         {
             try
             {
-                // Position menu below profile picture
-                var screenPoint = userProfilePicture.PointToScreen(
-                    new Point(0, userProfilePicture.Height));
-                userProfileMenu.Show(screenPoint);
+                name.Text = CurrentUser.Name;
+                emial.Text = CurrentUser.Email;
+
+                userProfileMenu.Items.Clear();
+                userProfileMenu.Items.Add(name);
+                userProfileMenu.Items.Add(emial);
+                userProfileMenu.Items.Add(new ToolStripSeparator());
+                userProfileMenu.Items.Add(myAccountMenuItem);
+                userProfileMenu.Items.Add(changePhotoMenuItem);
+                userProfileMenu.Items.Add(new ToolStripSeparator());
+                userProfileMenu.Items.Add(signOutMenuItem);
+
+                var locationPoint = userProfilePicture.PointToScreen(new Point(0, userProfilePicture.Height));
+                userProfileMenu.Show(locationPoint);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error showing profile menu: {ex.Message}");
+                ShowErrorMessage($"Error showing profile menu: {ex.Message}");
             }
         }
 
@@ -1661,36 +1925,15 @@ namespace Digital_Notes_Manager
             try
             {
                 mainContentPanel.Controls.Clear();
-                Panel searchPanel = new Panel();
-                searchPanel.Dock = DockStyle.Fill;
-                searchPanel.BackColor = Color.FromArgb(248, 249, 250);
-                searchPanel.Padding = new Padding(15);
+                Panel searchPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 249, 250), Padding = new Padding(15) };
 
-                // Search controls
-                TableLayoutPanel searchLayout = new TableLayoutPanel();
-                searchLayout.Dock = DockStyle.Top;
-                searchLayout.ColumnCount = 3;
-                searchLayout.RowCount = 1;
-                searchLayout.Height = 40;
+                TableLayoutPanel searchLayout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 3, RowCount = 1, Height = 40 };
 
-                ComboBox cbSearchType = new ComboBox();
-                cbSearchType.Items.AddRange(new string[] { "Title", "Content", "Category", "Date" });
-                cbSearchType.SelectedIndex = 0;
-                cbSearchType.Width = 150;
+                ComboBox cbSearchType = new ComboBox { Items = { "Title", "Content", "Category", "Date" }, SelectedIndex = 0, Width = 150 };
+                TextBox txtSearch = new TextBox { PlaceholderText = "Enter search term...", Width = 300 };
+                Button btnDoSearch = new Button { Text = "Search", BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White, Width = 100 };
 
-                TextBox txtSearch = new TextBox();
-                txtSearch.PlaceholderText = "Enter search term...";
-                txtSearch.Width = 300;
-
-                Button btnDoSearch = new Button();
-                btnDoSearch.Text = "Search";
-                btnDoSearch.BackColor = Color.FromArgb(70, 130, 180);
-                btnDoSearch.ForeColor = Color.White;
-                btnDoSearch.Width = 100;
-
-                FlowLayoutPanel resultsPanel = new FlowLayoutPanel();
-                resultsPanel.Dock = DockStyle.Fill;
-                resultsPanel.AutoScroll = true;
+                FlowLayoutPanel resultsPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
 
                 btnDoSearch.Click += (s, e) => PerformSearch(txtSearch.Text, cbSearchType.Text, resultsPanel);
 
@@ -1704,7 +1947,7 @@ namespace Digital_Notes_Manager
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error initializing search panel: {ex.Message}");
+                ShowErrorMessage($"Error initializing search panel: {ex.Message}");
             }
         }
 
@@ -1716,30 +1959,19 @@ namespace Digital_Notes_Manager
             try
             {
                 mainContentPanel.Controls.Clear();
-                Panel settingsPanel = new Panel();
-                settingsPanel.Dock = DockStyle.Fill;
-                settingsPanel.BackColor = Color.FromArgb(248, 249, 250);
-                settingsPanel.Padding = new Padding(20);
+                Panel settingsPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 249, 250), Padding = new Padding(20) };
 
-                TableLayoutPanel settingsLayout = new TableLayoutPanel();
-                settingsLayout.Dock = DockStyle.Top;
-                settingsLayout.AutoSize = true;
-                settingsLayout.ColumnCount = 2;
+                TableLayoutPanel settingsLayout = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
                 settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
                 settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70F));
 
-                // Settings options
                 AddSettingRow(settingsLayout, "Default View:", CreateViewComboBox());
                 AddSettingRow(settingsLayout, "Auto-Save:", CreateCheckBox("Enable auto-save every 5 minutes"));
                 AddSettingRow(settingsLayout, "Theme:", CreateThemeComboBox());
                 AddSettingRow(settingsLayout, "Font Size:", CreateFontSizeComboBox());
                 AddSettingRow(settingsLayout, "Language:", CreateLanguageComboBox());
 
-                Button btnSaveSettings = new Button();
-                btnSaveSettings.Text = "Save Settings";
-                btnSaveSettings.BackColor = Color.FromArgb(70, 130, 180);
-                btnSaveSettings.ForeColor = Color.White;
-                btnSaveSettings.Size = new Size(120, 35);
+                Button btnSaveSettings = new Button { Text = "Save Settings", BackColor = Color.FromArgb(70, 130, 180), ForeColor = Color.White, Size = new Size(120, 35) };
                 btnSaveSettings.Click += (s, e) => SaveSettings();
 
                 settingsPanel.Controls.Add(btnSaveSettings);
@@ -1748,12 +1980,14 @@ namespace Digital_Notes_Manager
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error initializing settings panel: {ex.Message}");
+                ShowErrorMessage($"Error initializing settings panel: {ex.Message}");
             }
-        }/// <summary>
-         /// ينفذ عملية البحث عن الملاحظات بناءً على النص ونوع البحث المحدد (العنوان، المحتوى، الفئة، التاريخ)
-         /// ويعرض النتائج في FlowLayoutPanel.
-         /// </summary>
+        }
+
+        /// <summary>
+        /// ينفذ عملية البحث عن الملاحظات بناءً على النص ونوع البحث المحدد (العنوان، المحتوى، الفئة، التاريخ)
+        /// ويعرض النتائج في FlowLayoutPanel.
+        /// </summary>
         private void PerformSearch(string searchText, string searchType, FlowLayoutPanel resultsPanel)
         {
             try
@@ -1761,48 +1995,22 @@ namespace Digital_Notes_Manager
                 resultsPanel.Controls.Clear();
                 if (string.IsNullOrEmpty(searchText)) return;
 
-                var notes = context.Notes
-                    .Include(n => n.Category)
-                    .Where(n => n.UserId == CurrentUser.Id);
-
-                switch (searchType)
-                {
-                    case "Title":
-                        notes = notes.Where(n => n.Title.Contains(searchText));
-                        break;
-                    case "Content":
-                        notes = notes.Where(n => n.ContentRtf.Contains(searchText));
-                        break;
-                    case "Category":
-                        notes = notes.Where(n => n.Category.Name.Contains(searchText));
-                        break;
-                    case "Date":
-                        if (DateTime.TryParse(searchText, out DateTime searchDate))
-                        {
-                            notes = notes.Where(n => n.CreatedDate.Date == searchDate.Date);
-                        }
-                        break;
-                }
-
-                var results = notes.ToList();
-                foreach (var note in results)
+                var notes = GetFilteredNotes(searchText, searchType).ToList();
+                foreach (var note in notes)
                 {
                     var notePanel = CreateSearchResultPanel(note);
                     resultsPanel.Controls.Add(notePanel);
                 }
 
-                if (!results.Any())
+                if (!notes.Any())
                 {
-                    Label lblNoResults = new Label();
-                    lblNoResults.Text = "No results found";
-                    lblNoResults.AutoSize = true;
-                    lblNoResults.ForeColor = Color.Gray;
+                    Label lblNoResults = new Label { Text = "No results found", AutoSize = true, ForeColor = Color.Gray };
                     resultsPanel.Controls.Add(lblNoResults);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error performing search: {ex.Message}");
+                ShowErrorMessage($"Error performing search: {ex.Message}");
             }
         }
 
@@ -1818,7 +2026,7 @@ namespace Digital_Notes_Manager
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error saving settings: {ex.Message}");
+                ShowErrorMessage($"Error saving settings: {ex.Message}");
             }
         }
 
@@ -1829,160 +2037,212 @@ namespace Digital_Notes_Manager
         {
             try
             {
-                // 1. Save Button (💾)
-                if (toolStripMenuItem16 != null && toolStripMenuItem16.Tag == null)
-                {
-                    toolStripMenuItem16.Text = "💾";
-                    toolStripMenuItem16.ToolTipText = "Save current document";
-                    toolStripMenuItem16.Click += (s, e) =>
-                    {
-                        var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                        if (noteControl?.GetSelectedNote() != null)
-                        {
-                            context.SaveChanges();
-                            Notifications.Notfy("Document saved successfully!", this);
-                        }
-                    };
-                    toolStripMenuItem16.Tag = true;
-                }
-
-                // 2. New Document Button (📄)
-                if (toolStripMenuItem17 != null && toolStripMenuItem17.Tag == null)
-                {
-                    toolStripMenuItem17.Text = "📄";
-                    toolStripMenuItem17.ToolTipText = "Create new document";
-                    toolStripMenuItem17.Click += (s, e) =>
-                    {
-                        var editor = new NoteEditorForm(CurrentUser.Id);
-                        editor.Show();
-                    };
-                    toolStripMenuItem17.Tag = true;
-                }
-
-                // 3. Open Button (📂)
-                if (toolStripMenuItem18 != null && toolStripMenuItem18.Tag == null)
-                {
-                    toolStripMenuItem18.Text = "📂";
-                    toolStripMenuItem18.ToolTipText = "Open existing document";
-                    toolStripMenuItem18.Click += (s, e) => LoadNotes();
-                    toolStripMenuItem18.Tag = true;
-                }
-
-                // 4. Export Button (⬇)
-                if (toolStripMenuItem19 != null && toolStripMenuItem19.Tag == null)
-                {
-                    toolStripMenuItem19.Text = "⬇";
-                    toolStripMenuItem19.ToolTipText = "Export document";
-                    toolStripMenuItem19.Click += (s, e) => ExportCurrentNote();
-                    toolStripMenuItem19.Tag = true;
-                }
-
-                // 5. Copy Button (📋)
-                if (toolStripMenuItem20 != null && toolStripMenuItem20.Tag == null)
-                {
-                    toolStripMenuItem20.Text = "📋";
-                    toolStripMenuItem20.ToolTipText = "Copy selected content";
-                    toolStripMenuItem20.Click += (s, e) =>
-                    {
-                        var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                        if (noteControl?.GetSelectedNote() != null)
-                        {
-                            Clipboard.SetText(noteControl.GetSelectedNote().Content);
-                            Notifications.Notfy("Content copied to clipboard", this);
-                        }
-                    };
-                    toolStripMenuItem20.Tag = true;
-                }
-
-                // 6. Sort Button (🔄)
-                if (toolSortBy != null && toolSortBy.Tag == null)
-                {
-                    toolSortBy.Text = "🔄";
-                    toolSortBy.DropDownItems.Clear();
-
-                    // Add sort options
-                    var sortOptions = new[] {
-                ("Title", "A-Z", true),
-                ("Title", "Z-A", false),
-                ("Date", "Newest", false),
-                ("Date", "Oldest", true),
-                ("Category", "A-Z", true),
-                ("Category", "Z-A", false)
-            };
-
-                    foreach (var (field, direction, ascending) in sortOptions)
-                    {
-                        var item = new ToolStripMenuItem($"{field} ({direction})");
-                        item.Click += (s, e) => SortNotes(field, ascending);
-                        toolSortBy.DropDownItems.Add(item);
-                    }
-
-                    toolSortBy.Tag = true;
-                }
-
-                // 7. View Type (👁)
-                if (toolStripMenuItem24 != null && toolStripMenuItem24.Tag == null)
-                {
-                    toolStripMenuItem24.Text = "👁";
-                    toolStripMenuItem24.DropDownItems.Clear();
-
-                    var viewModes = new[] {
-                ("Title Only", NotesDisplayControl.ViewMode.TitleOnly),
-                ("Overview", NotesDisplayControl.ViewMode.Overview),
-                ("Complex", NotesDisplayControl.ViewMode.Complex),
-                ("Full", NotesDisplayControl.ViewMode.Full)
-            };
-
-                    foreach (var (text, mode) in viewModes)
-                    {
-                        var item = new ToolStripMenuItem(text);
-                        item.Click += (s, e) =>
-                        {
-                            var control = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
-                            control?.RefreshDisplay(mode);
-                        };
-                        toolStripMenuItem24.DropDownItems.Add(item);
-                    }
-
-                    toolStripMenuItem24.Tag = true;
-                }
-
-                // 8. Print Button (🖨)
-                if (toolStripMenuItem25 != null && toolStripMenuItem25.Tag == null)
-                {
-                    toolStripMenuItem25.Text = "🖨";
-                    toolStripMenuItem25.ToolTipText = "Print document";
-                    toolStripMenuItem25.Click += (s, e) => PrintCurrentNote();
-                    toolStripMenuItem25.Tag = true;
-                }
-
-                // 9. Search Control (🔍)
-                if (toolStripComboBox1 != null && toolStripTextBox1 != null && toolSearchButton != null)
-                {
-                    toolStripComboBox1.Items.Clear();
-                    toolStripComboBox1.Items.AddRange(new[] { "Title", "Content", "Category", "Date" });
-                    toolStripComboBox1.SelectedIndex = 0;
-
-                    toolStripTextBox1.Text = "";
-                    toolSearchButton.Text = "🔍";
-                    toolSearchButton.Click += (s, e) => PerformSearch(
-                        toolStripTextBox1.Text,
-                        toolStripComboBox1.SelectedItem?.ToString() ?? "Title",
-                        mainContentPanel.Controls.OfType<FlowLayoutPanel>().FirstOrDefault()
-                    );
-
-                    // Enable search on Enter key
-                    toolStripTextBox1.KeyDown += (s, e) =>
-                    {
-                        if (e.KeyCode == Keys.Enter)
-                            toolSearchButton.PerformClick();
-                    };
-                }
+                ConfigureSaveButton();
+                ConfigureNewDocumentButton();
+                ConfigureOpenButton();
+                ConfigureExportButton();
+                ConfigureCopyButton();
+                ConfigureSortButton();
+                ConfigureViewTypeButton();
+                ConfigurePrintButton();
+                ConfigureSearchControls();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error initializing toolbar: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error initializing toolbar: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Configures the save button in the toolbar.
+        /// </summary>
+        private void ConfigureSaveButton()
+        {
+            if (toolStripMenuItem16 != null && toolStripMenuItem16.Tag == null)
+            {
+                toolStripMenuItem16.Text = "💾";
+                toolStripMenuItem16.ToolTipText = "Save current document";
+                toolStripMenuItem16.Click += (s, e) =>
+                {
+                    var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+                    if (noteControl?.GetSelectedNote() != null)
+                    {
+                        context.SaveChanges();
+                        Notifications.Notfy("Document saved successfully!", this);
+                    }
+                };
+                toolStripMenuItem16.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the new document button in the toolbar.
+        /// </summary>
+        private void ConfigureNewDocumentButton()
+        {
+            if (toolStripMenuItem17 != null && toolStripMenuItem17.Tag == null)
+            {
+                toolStripMenuItem17.Text = "📄";
+                toolStripMenuItem17.ToolTipText = "Create new document";
+                toolStripMenuItem17.Click += (s, e) =>
+                {
+                    var editor = new NoteEditorForm(CurrentUser.Id);
+                    editor.Show();
+                };
+                toolStripMenuItem17.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the open button in the toolbar.
+        /// </summary>
+        private void ConfigureOpenButton()
+        {
+            if (toolStripMenuItem18 != null && toolStripMenuItem18.Tag == null)
+            {
+                toolStripMenuItem18.Text = "📂";
+                toolStripMenuItem18.ToolTipText = "Open existing document";
+                toolStripMenuItem18.Click += (s, e) => LoadNotes();
+                toolStripMenuItem18.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the export button in the toolbar.
+        /// </summary>
+        private void ConfigureExportButton()
+        {
+            if (toolStripMenuItem19 != null && toolStripMenuItem19.Tag == null)
+            {
+                toolStripMenuItem19.Text = "⬇";
+                toolStripMenuItem19.ToolTipText = "Export document";
+                toolStripMenuItem19.Click += (s, e) => ExportCurrentNote();
+                toolStripMenuItem19.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the copy button in the toolbar.
+        /// </summary>
+        private void ConfigureCopyButton()
+        {
+            if (toolStripMenuItem20 != null && toolStripMenuItem20.Tag == null)
+            {
+                toolStripMenuItem20.Text = "📋";
+                toolStripMenuItem20.ToolTipText = "Copy selected content";
+                toolStripMenuItem20.Click += (s, e) =>
+                {
+                    var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+                    if (noteControl?.GetSelectedNote() != null)
+                    {
+                        Clipboard.SetText(noteControl.GetSelectedNote().Content);
+                        Notifications.Notfy("Content copied to clipboard", this);
+                    }
+                };
+                toolStripMenuItem20.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the sort button in the toolbar.
+        /// </summary>
+        private void ConfigureSortButton()
+        {
+            if (toolSortBy != null && toolSortBy.Tag == null)
+            {
+                toolSortBy.Text = "🔄";
+                toolSortBy.DropDownItems.Clear();
+
+                var sortOptions = new[] {
+                    ("Title", "A-Z", true),
+                    ("Title", "Z-A", false),
+                    ("Date", "Newest", false),
+                    ("Date", "Oldest", true),
+                    ("Category", "A-Z", true),
+                    ("Category", "Z-A", false)
+                };
+
+                foreach (var (field, direction, ascending) in sortOptions)
+                {
+                    var item = new ToolStripMenuItem($"{field} ({direction})");
+                    item.Click += (s, e) => SortNotes(field, ascending);
+                    toolSortBy.DropDownItems.Add(item);
+                }
+
+                toolSortBy.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the view type button in the toolbar.
+        /// </summary>
+        private void ConfigureViewTypeButton()
+        {
+            if (toolStripMenuItem24 != null && toolStripMenuItem24.Tag == null)
+            {
+                toolStripMenuItem24.Text = "👁";
+                toolStripMenuItem24.DropDownItems.Clear();
+
+                var viewModes = new[] {
+                    ("Title Only", NotesDisplayControl.ViewMode.TitleOnly),
+                    ("Overview", NotesDisplayControl.ViewMode.Overview),
+                    ("Complex", NotesDisplayControl.ViewMode.Complex),
+                    ("Full", NotesDisplayControl.ViewMode.Full)
+                };
+
+                foreach (var (text, mode) in viewModes)
+                {
+                    var item = new ToolStripMenuItem(text);
+                    item.Click += (s, e) =>
+                    {
+                        var control = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+                        control?.RefreshDisplay(mode);
+                    };
+                    toolStripMenuItem24.DropDownItems.Add(item);
+                }
+
+                toolStripMenuItem24.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the print button in the toolbar.
+        /// </summary>
+        private void ConfigurePrintButton()
+        {
+            if (toolStripMenuItem25 != null && toolStripMenuItem25.Tag == null)
+            {
+                toolStripMenuItem25.Text = "🖨";
+                toolStripMenuItem25.ToolTipText = "Print document";
+                toolStripMenuItem25.Click += (s, e) => PrintCurrentNote();
+                toolStripMenuItem25.Tag = true;
+            }
+        }
+
+        /// <summary>
+        /// Configures the search controls in the toolbar.
+        /// </summary>
+        private void ConfigureSearchControls()
+        {
+            if (toolStripComboBox1 != null && toolStripTextBox1 != null && toolSearchButton != null)
+            {
+                toolStripComboBox1.Items.Clear();
+                toolStripComboBox1.Items.AddRange(new[] { "Title", "Content", "Category", "Date" });
+                toolStripComboBox1.SelectedIndex = 0;
+
+                toolStripTextBox1.Text = "";
+                toolSearchButton.Text = "🔍";
+                toolSearchButton.Click += (s, e) => PerformSearch(
+                    toolStripTextBox1.Text,
+                    toolStripComboBox1.SelectedItem?.ToString() ?? "Title",
+                    mainContentPanel.Controls.OfType<FlowLayoutPanel>().FirstOrDefault()
+                );
+
+                toolStripTextBox1.KeyDown += (s, e) =>
+                {
+                    if (e.KeyCode == Keys.Enter)
+                        toolSearchButton.PerformClick();
+                };
             }
         }
 
@@ -1997,32 +2257,41 @@ namespace Digital_Notes_Manager
                 var selectedNote = noteControl?.GetSelectedNote();
                 if (selectedNote == null) return;
 
-                using (SaveFileDialog sfd = new SaveFileDialog())
+                using (SaveFileDialog sfd = new SaveFileDialog { Filter = "Rich Text Format|*.rtf|Text File|*.txt|PDF File|*.pdf|All Files|*.*" })
                 {
-                    sfd.Filter = "Rich Text Format|*.rtf|Text File|*.txt|PDF File|*.pdf|All Files|*.*";
                     if (sfd.ShowDialog() == DialogResult.OK)
                     {
                         string ext = Path.GetExtension(sfd.FileName).ToLower();
-                        switch (ext)
-                        {
-                            case ".pdf":
-                                // Implement PDF export
-                                break;
-                            case ".rtf":
-                                File.WriteAllText(sfd.FileName, selectedNote.Content);
-                                break;
-                            default:
-                                File.WriteAllText(sfd.FileName, selectedNote.Content);
-                                break;
-                        }
+                        ExportNoteToFile(selectedNote.Content, sfd.FileName, ext);
                         Notifications.Notfy($"Note exported successfully as {ext}!", this);
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error exporting note: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error exporting note: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Exports the note content to the specified file format.
+        /// </summary>
+        /// <param name="content">Note content.</param>
+        /// <param name="fileName">File name.</param>
+        /// <param name="ext">File extension.</param>
+        private void ExportNoteToFile(string content, string fileName, string ext)
+        {
+            switch (ext)
+            {
+                case ".pdf":
+                    // Implement PDF export
+                    break;
+                case ".rtf":
+                    File.WriteAllText(fileName, content);
+                    break;
+                default:
+                    File.WriteAllText(fileName, content);
+                    break;
             }
         }
 
@@ -2048,8 +2317,7 @@ namespace Digital_Notes_Manager
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error printing note: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowErrorMessage($"Error printing note: {ex.Message}");
             }
         }
 
@@ -2062,28 +2330,7 @@ namespace Digital_Notes_Manager
             if (control == null) return;
 
             var notes = control.GetNotes();
-            IOrderedEnumerable<NotesDisplayControl.NoteItem> sortedNotes;
-
-            switch (field.ToLower())
-            {
-                case "title":
-                    sortedNotes = ascending ?
-                        notes.OrderBy(n => n.Title) :
-                        notes.OrderByDescending(n => n.Title);
-                    break;
-                case "date":
-                    sortedNotes = ascending ?
-                        notes.OrderBy(n => n.CreatedDate) :
-                        notes.OrderByDescending(n => n.CreatedDate);
-                    break;
-                case "category":
-                    sortedNotes = ascending ?
-                        notes.OrderBy(n => n.Category) :
-                        notes.OrderByDescending(n => n.Category);
-                    break;
-                default:
-                    return;
-            }
+            var sortedNotes = GetSortedNoteItems(notes, field, ascending);
 
             control.SetNotes(sortedNotes.ToList());
             control.RefreshDisplay(control.CurrentViewMode);
@@ -2092,116 +2339,173 @@ namespace Digital_Notes_Manager
             Notifications.Notfy($"Notes sorted by {field} in {direction} order", this);
         }
 
-        private void SortByFunc(object sender, EventArgs e)
+        /// <summary>
+        /// Sorts note items based on field and direction.
+        /// </summary>
+        /// <param name="notes">List of note items.</param>
+        /// <param name="field">Sort field.</param>
+        /// <param name="ascending">True for ascending.</param>
+        /// <returns>Sorted enumerable of note items.</returns>
+        private IOrderedEnumerable<NotesDisplayControl.NoteItem> GetSortedNoteItems(List<NotesDisplayControl.NoteItem> notes, string field, bool ascending)
         {
-            menuItem_Click(sender , e);
-            ToolStripMenuItem? item = sender as ToolStripMenuItem;
-            if (item == null) return;
-
-            // حاول الأول نحول الـ Tag لرقم
-            if (int.TryParse(item.Tag?.ToString(), out int sortBy))
+            switch (field.ToLower())
             {
-                Utilities.UseSortBy.SortByThat = sortBy;
-                LoadNotes((SortByThatItems)sortBy);
-                return;
+                case "title":
+                    return ascending ? notes.OrderBy(n => n.Title) : notes.OrderByDescending(n => n.Title);
+                case "date":
+                    return ascending ? notes.OrderBy(n => n.CreatedDate) : notes.OrderByDescending(n => n.CreatedDate);
+                case "category":
+                    return ascending ? notes.OrderBy(n => n.Category) : notes.OrderByDescending(n => n.Category);
+                default:
+                    throw new ArgumentException("Invalid sort field");
             }
-
-            // لو Tag نص، نجرب نحولها للـ Enum مباشرة
-            if (Enum.TryParse<SortByThatItems>(item.Tag?.ToString(), true, out var sortEnum))
-            {
-                Utilities.UseSortBy.SortByThat = (int)sortEnum;
-                LoadNotes(sortEnum);
-                return;
-            }
-
-            // إذا Tag مش معروف، نخلي الافتراضي Title
-            Utilities.UseSortBy.SortByThat = (int)SortByThatItems.Title;
-            LoadNotes(SortByThatItems.Title);
         }
 
+        private void SortByFunc(object sender, EventArgs e)
+        {
+            ToolStripMenuItem? item = sender as ToolStripMenuItem;
+            menuItem_Click(sender, e);
+            if (item == null) return;
+
+            SortByThatItems sortEnum;
+            if (int.TryParse(item.Tag?.ToString(), out int sortBy))
+            {
+                sortEnum = (SortByThatItems)sortBy;
+            }
+            else if (Enum.TryParse<SortByThatItems>(item.Tag?.ToString(), true, out sortEnum))
+            {
+            }
+            else
+            {
+                sortEnum = SortByThatItems.Title;
+            }
+
+            Utilities.UseSortBy.SortByThat = (int)sortEnum;
+            LoadNotes(sortEnum);
+        }
 
         private void ViewHowFunc(object sender, EventArgs e)
         {
             ToolStripMenuItem? item = sender as ToolStripMenuItem;
-            Utilities.UseSortBy.ViewHow = int.Parse(item?.Tag?.ToString()!);
-
+            UseSortBy.ViewHow = int.Parse(item?.Tag?.ToString()!);
         }
+
+        //private void toolAscenOrDescen_Click(object sender, EventArgs e)
+        //{
+        //    ToolStripMenuItem clickedItem = (ToolStripMenuItem)sender;
+
+        //    bool isCurrentlyAsc = bool.Parse(clickedItem.Tag!.ToString()!);
+
+        //    bool newIsAsc = !isCurrentlyAsc;
+
+        //    clickedItem.Text = newIsAsc ? "🔼 Asc" : "🔽 Desc";
+        //    clickedItem.Tag = newIsAsc.ToString();
+
+        //    if (mainContentPanel == null || mainContentPanel.Controls.Count == 0) return;
+
+        //    var controls = mainContentPanel.Controls.Cast<Control>().ToList();
+        //    var sorted = newIsAsc
+        //        ? controls.OrderBy(c => c.Text).ToList()
+        //        : controls.OrderByDescending(c => c.Text).ToList();
+
+        //    mainContentPanel.SuspendLayout();
+        //    mainContentPanel.Controls.Clear();
+        //    foreach (var ctrl in sorted)
+        //        mainContentPanel.Controls.Add(ctrl);
+        //    mainContentPanel.ResumeLayout();
+        //}
+
 
         private void toolAscenOrDescen_Click(object sender, EventArgs e)
         {
-            ToolStripMenuItem clickedItem = (ToolStripMenuItem)sender;
-            Utilities.UseSortBy.SortTybe = clickedItem;
-
-            if (mainContentPanel == null || mainContentPanel.Controls.Count == 0)
-                return;
-
-            // 👇 نتأكد من قيمة Tag ونبدلها، الافتراضي true (تصاعدي)
-            bool isAsc;
-            if (clickedItem.Tag is bool current)
+            try
             {
-                isAsc = !current; // نبدل القيمة
+                ToolStripMenuItem clickedItem = (ToolStripMenuItem)sender;
+                UseSortBy.SortTybe = clickedItem; // حفظ مرجع العنصر للاستخدام لاحقاً
+
+                // الحصول على NotesDisplayControl
+                var noteControl = mainContentPanel.Controls.OfType<NotesDisplayControl>().FirstOrDefault();
+                if (noteControl == null) return;
+
+                // الحصول على القائمة الحالية من الملاحظات
+                var currentNotes = noteControl.GetNotes();
+                if (currentNotes == null || !currentNotes.Any()) return;
+
+                // تحديد اتجاه الفرز الجديد (عكس الحالي)
+                bool currentIsAsc = clickedItem.Tag is bool tagValue ? tagValue : true;
+                bool newIsAsc = !currentIsAsc;
+
+                // تحديث واجهة المستخدم
+                clickedItem.Text = newIsAsc ? "🔼 Asc" : "🔽 Desc";
+                clickedItem.Tag = newIsAsc;
+
+                // تحديد حقل الفرز الحالي
+                string sortField = DetermineSortByField();
+
+                // فرز الملاحظات
+                var sortedNotes = sortField switch
+                {
+                    "Title" => newIsAsc
+                        ? currentNotes.OrderBy(n => n.Title).ToList()
+                        : currentNotes.OrderByDescending(n => n.Title).ToList(),
+                    "Category" => newIsAsc
+                        ? currentNotes.OrderBy(n => n.Category).ToList()
+                        : currentNotes.OrderByDescending(n => n.Category).ToList(),
+                    "Date Created" => newIsAsc
+                        ? currentNotes.OrderBy(n => n.CreatedDate).ToList()
+                        : currentNotes.OrderByDescending(n => n.CreatedDate).ToList(),
+                    "Content Size" => newIsAsc
+                        ? currentNotes.OrderBy(n => n.Content?.Length ?? 0).ToList()
+                        : currentNotes.OrderByDescending(n => n.Content?.Length ?? 0).ToList(),
+                    _ => newIsAsc
+                        ? currentNotes.OrderBy(n => n.CreatedDate).ToList()
+                        : currentNotes.OrderByDescending(n => n.CreatedDate).ToList()
+                };
+
+                // تحديث العرض
+                noteControl.SetNotes(sortedNotes);
+                noteControl.RefreshDisplay(noteControl.CurrentViewMode);
+
+                // تحديث شريط المعلومات
+                UpdateSortInfoBar();
+
+                // إظهار إشعار للمستخدم
+                Notifications.Notfy($"Notes sorted {(newIsAsc ? "ascending" : "descending")} by {sortField}", this);
             }
-            else
+            catch (Exception ex)
             {
-                isAsc = true; // لو Tag مش موجود أو مش bool
+                MessageBox.Show($"Error toggling sort order: {ex.Message}",
+                    "Sort Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-
-            // نحدث النص والـ Tag
-            clickedItem.Text = isAsc ? "🔼 Asce" : "🔽 Desc";
-            clickedItem.Tag = isAsc;
-
-            // نرتب الكنترولات
-            var controls = mainContentPanel.Controls.Cast<Control>().ToList();
-            var sorted = isAsc
-                ? controls.OrderBy(c => c.Text).ToList()
-                : controls.OrderByDescending(c => c.Text).ToList();
-
-            mainContentPanel.SuspendLayout();
-            mainContentPanel.Controls.Clear();
-
-            foreach (var ctrl in sorted)
-                mainContentPanel.Controls.Add(ctrl);
-
-            mainContentPanel.ResumeLayout();
         }
-
-
         private void toolStripMenuItem24_Click(object sender, EventArgs e)
         {
             ToolStripMenuItem item = sender as ToolStripMenuItem;
             ViewHowFunc(sender, e);
-            if (item.Tag.ToString() == "List")
-                item.Tag = "Grid";
-            else
-                item.Tag = "List";
+            item.Tag = item.Tag.ToString() == "List" ? "Grid" : "List";
         }
 
         private void toolStripMenuItem25_Click(object sender, EventArgs e)
         {
             ToolStripMenuItem item = sender as ToolStripMenuItem;
             int num = int.Parse(item.Tag.ToString()) + 1;
-            if(num == 5)
-            {
-                num = 1;
-            }
+            if (num == 5) num = 1;
+            item.Tag = num;
 
-            ViewTypeFunc(item, e);
+            ViewTypeFunc(sender, e);
         }
 
         private void ViewTypeFunc(object sender, EventArgs e)
         {
             ToolStripMenuItem? item = sender as ToolStripMenuItem;
             Utilities.UseSortBy.ViewType = (ViewTypeItems)item.Tag;
-
         }
-
 
         private void menuItem_Click(object sender, EventArgs e)
         {
             ToolStripMenuItem clickedItem = sender as ToolStripMenuItem;
             if (clickedItem == null) return;
 
-            // نحاول نجيب العناصر اللي في نفس القائمة
             IEnumerable<ToolStripItem> siblings = null;
 
             if (clickedItem.Owner is ToolStripDropDown dropDown)
@@ -2215,24 +2519,18 @@ namespace Digital_Notes_Manager
 
             if (siblings != null)
             {
-                foreach (var item in siblings)
+                foreach (var item in siblings.OfType<ToolStripMenuItem>())
                 {
-                    if (item is ToolStripMenuItem menuItem)
-                    {
-                        menuItem.Checked = false; // نلغي الصح من كل العناصر
-                    }
+                    item.Checked = false;
                 }
             }
 
-            // نفعل الصح للعنصر اللي اتضغط عليه
             clickedItem.Checked = true;
         }
 
+        private void toolSortBy_Click(object sender, EventArgs e)
+        {
 
-
-
-
+        }
     }
-
-
 }

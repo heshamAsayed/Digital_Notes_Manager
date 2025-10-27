@@ -306,7 +306,7 @@ namespace Digital_Notes_Manager.MyControllers
             yPosition += richTextBox.Height + 10;
 
             var lblDate = new Label();
-            lblDate.Text = "التاريخ: " + note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
+            lblDate.Text = "Date : " + note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
             lblDate.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
             lblDate.ForeColor = Color.FromArgb(100, 100, 100);
             lblDate.AutoSize = true;

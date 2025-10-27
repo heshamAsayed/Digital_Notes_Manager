@@ -1302,12 +1302,13 @@
             toolSortBy.Size = new Size(69, 24);
             toolSortBy.Text = "Sort By ▼";
             toolSortBy.ToolTipText = "Sort Notes By";
+            //toolSortBy.Click += toolSortBy_Click;
             // 
             // toolStripMenuItem35
             // 
             toolStripMenuItem35.CheckOnClick = true;
             toolStripMenuItem35.Name = "toolStripMenuItem35";
-            toolStripMenuItem35.Size = new Size(180, 22);
+            toolStripMenuItem35.Size = new Size(140, 22);
             toolStripMenuItem35.Tag = "Title";
             toolStripMenuItem35.Text = "Title";
             toolStripMenuItem35.Click += SortByFunc;
@@ -1316,7 +1317,7 @@
             // 
             toolStripMenuItem36.CheckOnClick = true;
             toolStripMenuItem36.Name = "toolStripMenuItem36";
-            toolStripMenuItem36.Size = new Size(180, 22);
+            toolStripMenuItem36.Size = new Size(140, 22);
             toolStripMenuItem36.Tag = "Category";
             toolStripMenuItem36.Text = "Category";
             toolStripMenuItem36.Click += SortByFunc;
@@ -1325,7 +1326,7 @@
             // 
             toolStripMenuItem39.CheckOnClick = true;
             toolStripMenuItem39.Name = "toolStripMenuItem39";
-            toolStripMenuItem39.Size = new Size(180, 22);
+            toolStripMenuItem39.Size = new Size(140, 22);
             toolStripMenuItem39.Tag = "Date";
             toolStripMenuItem39.Text = "Date";
             toolStripMenuItem39.Click += SortByFunc;
@@ -1334,7 +1335,7 @@
             // 
             toolStripMenuItem42.CheckOnClick = true;
             toolStripMenuItem42.Name = "toolStripMenuItem42";
-            toolStripMenuItem42.Size = new Size(180, 22);
+            toolStripMenuItem42.Size = new Size(140, 22);
             toolStripMenuItem42.Tag = "Contented";
             toolStripMenuItem42.Text = "Content Size";
             toolStripMenuItem42.Click += SortByFunc;
@@ -1345,7 +1346,7 @@
             toolAscenOrDescen.Font = new Font("Segoe UI", 10F);
             toolAscenOrDescen.Name = "toolAscenOrDescen";
             toolAscenOrDescen.Size = new Size(65, 24);
-            toolAscenOrDescen.Tag = true;
+            toolAscenOrDescen.Tag = "True";
             toolAscenOrDescen.Text = "🔼 Asc";
             toolAscenOrDescen.ToolTipText = "Toggle Sort Order";
             toolAscenOrDescen.Click += toolAscenOrDescen_Click;
@@ -1430,7 +1431,7 @@
             // 
             toolSortByName.CheckOnClick = true;
             toolSortByName.Name = "toolSortByName";
-            toolSortByName.Size = new Size(180, 22);
+            toolSortByName.Size = new Size(142, 22);
             toolSortByName.Tag = "Title";
             toolSortByName.Text = "Title";
             toolSortByName.ToolTipText = "Sort notes by title";
@@ -1440,7 +1441,7 @@
             // 
             toolSortByCategory.CheckOnClick = true;
             toolSortByCategory.Name = "toolSortByCategory";
-            toolSortByCategory.Size = new Size(180, 22);
+            toolSortByCategory.Size = new Size(142, 22);
             toolSortByCategory.Tag = "Category";
             toolSortByCategory.Text = "Category";
             toolSortByCategory.ToolTipText = "Sort notes by category";
@@ -1450,7 +1451,7 @@
             // 
             toolSortByDate.CheckOnClick = true;
             toolSortByDate.Name = "toolSortByDate";
-            toolSortByDate.Size = new Size(180, 22);
+            toolSortByDate.Size = new Size(142, 22);
             toolSortByDate.Tag = "Date";
             toolSortByDate.Text = "Date Created";
             toolSortByDate.ToolTipText = "Sort notes by creation date";
@@ -1460,7 +1461,7 @@
             // 
             toolSortByContent.CheckOnClick = true;
             toolSortByContent.Name = "toolSortByContent";
-            toolSortByContent.Size = new Size(180, 22);
+            toolSortByContent.Size = new Size(142, 22);
             toolSortByContent.Tag = "Contented";
             toolSortByContent.Text = "Content Size";
             toolSortByContent.ToolTipText = "Sort notes by content size";
@@ -1580,7 +1581,7 @@
             // 
             toolStripMenuItem30.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34 });
             toolStripMenuItem30.Name = "toolStripMenuItem30";
-            toolStripMenuItem30.Size = new Size(180, 22);
+            toolStripMenuItem30.Size = new Size(124, 22);
             toolStripMenuItem30.Text = "View ►";
             // 
             // toolStripMenuItem31
@@ -1628,13 +1629,13 @@
             // toolStripSeparator15
             // 
             toolStripSeparator15.Name = "toolStripSeparator15";
-            toolStripSeparator15.Size = new Size(177, 6);
+            toolStripSeparator15.Size = new Size(121, 6);
             // 
             // toolSortByMainStrip
             // 
             toolSortByMainStrip.DropDownItems.AddRange(new ToolStripItem[] { toolSortByName, toolSortByCategory, toolSortByDate, toolSortByContent });
             toolSortByMainStrip.Name = "toolSortByMainStrip";
-            toolSortByMainStrip.Size = new Size(180, 22);
+            toolSortByMainStrip.Size = new Size(124, 22);
             toolSortByMainStrip.Text = "Sort By ►";
             // 
             // toolStripMenuItem14
@@ -1643,7 +1644,7 @@
             toolStripMenuItem14.CheckOnClick = true;
             toolStripMenuItem14.CheckState = CheckState.Checked;
             toolStripMenuItem14.Name = "toolStripMenuItem14";
-            toolStripMenuItem14.Size = new Size(180, 22);
+            toolStripMenuItem14.Size = new Size(124, 22);
             toolStripMenuItem14.Tag = "List";
             toolStripMenuItem14.Text = "List View";
             toolStripMenuItem14.Click += ViewHowFunc;
@@ -1652,7 +1653,7 @@
             // 
             toolStripMenuItem15.CheckOnClick = true;
             toolStripMenuItem15.Name = "toolStripMenuItem15";
-            toolStripMenuItem15.Size = new Size(180, 22);
+            toolStripMenuItem15.Size = new Size(124, 22);
             toolStripMenuItem15.Tag = "Grid";
             toolStripMenuItem15.Text = "Grid View";
             toolStripMenuItem15.Click += ViewHowFunc;

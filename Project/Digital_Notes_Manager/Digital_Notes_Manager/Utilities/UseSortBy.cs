@@ -31,7 +31,7 @@ namespace Digital_Notes_Manager.Utilities
     }
     public static class UseSortBy
     {
-        public static ToolStripMenuItem SortTybe { get; set; }
+        public static ToolStripMenuItem SortTybe { get; set; } = new ToolStripMenuItem();
         public static int SortByThat {  get; set; }       
         public static int ViewHow { get; set; }
         public static ViewTypeItems ViewType { get; set; }
@@ -88,7 +88,7 @@ namespace Digital_Notes_Manager.Utilities
             if (context == null)
                 return null;
 
-            bool isAsc = IsAsc(); // 👈 هنا نحدد الاتجاه
+            bool isAsc = IsAsc(); 
 
             IQueryable<Note> query = context.Notes.Include(n => n.Category);
 
