@@ -21,33 +21,6 @@ namespace Digital_Notes_Manager
         {
             components = new System.ComponentModel.Container();
             toolTip1 = new ToolTip(components);
-            openFileDialog1 = new OpenFileDialog();
-
-            // Initialize panels
-            pnlHeader = new Panel();
-            pnlFormatting = new Panel();
-            pnlActions = new Panel();
-            
-            // Initialize separators
-            separatorTitle = new Panel();
-            separatorCategory = new Panel();
-            separatorReminder = new Panel();
-
-            // Initialize labels
-            lblTitle = new Label();
-            lblNoteTitle = new Label();
-            lblCategory = new Label();
-            lblReminder = new Label();
-            lblContent = new Label();
-
-            // Initialize text inputs
-            txtNoteTitle = new TextBox();
-            txtNewCategory = new TextBox();
-            rtbContent = new RichTextBox();
-            categorySelector = new ComboBox();
-            dtpReminder = new DateTimePicker();
-
-            // Initialize buttons
             btnClose = new Button();
             btnMinimize = new Button();
             btnBold = new Button();
@@ -61,25 +34,28 @@ namespace Digital_Notes_Manager
             btnVoiceToText = new Button();
             btnSave = new Button();
             btnAddCategory = new Button();
-
-            // Panel layouts
+            openFileDialog1 = new OpenFileDialog();
+            pnlHeader = new Panel();
+            lblTitle = new Label();
+            pnlFormatting = new Panel();
+            pnlActions = new Panel();
+            separatorTitle = new Panel();
+            separatorCategory = new Panel();
+            separatorReminder = new Panel();
+            lblNoteTitle = new Label();
+            lblCategory = new Label();
+            lblReminder = new Label();
+            lblContent = new Label();
+            txtNoteTitle = new TextBox();
+            txtNewCategory = new TextBox();
+            rtbContent = new RichTextBox();
+            categorySelector = new ComboBox();
+            dtpReminder = new DateTimePicker();
+            textBox1 = new TextBox();
             pnlHeader.SuspendLayout();
             pnlFormatting.SuspendLayout();
             pnlActions.SuspendLayout();
             SuspendLayout();
-            // 
-            // pnlHeader
-            // 
-            pnlHeader.BackColor = Color.FromArgb(26, 35, 45);
-            pnlHeader.Controls.Add(btnClose);
-            pnlHeader.Controls.Add(btnMinimize);
-            pnlHeader.Controls.Add(lblTitle);
-            pnlHeader.Dock = DockStyle.Top;
-            pnlHeader.Location = new Point(0, 0);
-            pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(680, 50);
-            pnlHeader.TabIndex = 0;
-            pnlHeader.Paint += pnlHeader_Paint;
             // 
             // btnClose
             // 
@@ -118,129 +94,6 @@ namespace Digital_Notes_Manager
             toolTip1.SetToolTip(btnMinimize, "Minimize");
             btnMinimize.UseVisualStyleBackColor = false;
             btnMinimize.Click += btnMinimize_Click;
-            // 
-            // lblTitle
-            // 
-            lblTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.White;
-            lblTitle.Location = new Point(10, 12);
-            lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(200, 25);
-            lblTitle.TabIndex = 0;
-            lblTitle.Text = "✏️ Note Editor";
-            lblTitle.TextAlign = ContentAlignment.MiddleLeft;
-            // 
-            // lblNoteTitle
-            // 
-            lblNoteTitle.AutoSize = true;
-            lblNoteTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblNoteTitle.ForeColor = Color.FromArgb(236, 240, 241);
-            lblNoteTitle.Location = new Point(20, 65);
-            lblNoteTitle.Name = "lblNoteTitle";
-            lblNoteTitle.Size = new Size(61, 15);
-            lblNoteTitle.TabIndex = 1;
-            lblNoteTitle.Text = "📝 Title:";
-            // 
-            // txtNoteTitle
-            // 
-            txtNoteTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txtNoteTitle.BackColor = Color.FromArgb(52, 73, 94);
-            txtNoteTitle.BorderStyle = BorderStyle.FixedSingle;
-            txtNoteTitle.Font = new Font("Segoe UI", 10F);
-            txtNoteTitle.ForeColor = Color.White;
-            txtNoteTitle.Location = new Point(100, 62);
-            txtNoteTitle.Name = "txtNoteTitle";
-            txtNoteTitle.RightToLeft = RightToLeft.No;
-            txtNoteTitle.Size = new Size(561, 25);
-            txtNoteTitle.TabIndex = 2;
-            // 
-            // separatorTitle
-            // 
-            separatorTitle.BackColor = Color.FromArgb(80, 90, 100);
-            separatorTitle.Location = new Point(20, 95);
-            separatorTitle.Name = "separatorTitle";
-            separatorTitle.Size = new Size(641, 1);
-            separatorTitle.TabIndex = 3;
-            // 
-            // lblCategory
-            // 
-            lblCategory.AutoSize = true;
-            lblCategory.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblCategory.ForeColor = Color.FromArgb(236, 240, 241);
-            lblCategory.Location = new Point(20, 110);
-            lblCategory.Name = "lblCategory";
-            lblCategory.Size = new Size(56, 15);
-            lblCategory.TabIndex = 4;
-            lblCategory.Text = "📂 Category:";
-            // 
-            // categorySelector
-            // 
-            categorySelector.BackColor = Color.FromArgb(52, 73, 94);
-            categorySelector.DropDownStyle = ComboBoxStyle.DropDownList;
-            categorySelector.FlatStyle = FlatStyle.Flat;
-            categorySelector.Font = new Font("Segoe UI", 9F);
-            categorySelector.ForeColor = Color.White;
-            categorySelector.Location = new Point(100, 107);
-            categorySelector.Name = "categorySelector";
-            categorySelector.RightToLeft = RightToLeft.No;
-            categorySelector.Size = new Size(200, 23);
-            categorySelector.TabIndex = 5;
-            // 
-            // separatorCategory
-            // 
-            separatorCategory.BackColor = Color.FromArgb(80, 90, 100);
-            separatorCategory.Location = new Point(20, 140);
-            separatorCategory.Name = "separatorCategory";
-            separatorCategory.Size = new Size(641, 1);
-            separatorCategory.TabIndex = 6;
-            // 
-            // lblReminder
-            // 
-            lblReminder.AutoSize = true;
-            lblReminder.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblReminder.ForeColor = Color.FromArgb(236, 240, 241);
-            lblReminder.Location = new Point(20, 155);
-            lblReminder.Name = "lblReminder";
-            lblReminder.Size = new Size(58, 15);
-            lblReminder.TabIndex = 7;
-            lblReminder.Text = "⏰ Reminder:";
-            // 
-            // dtpReminder
-            // 
-            dtpReminder.CalendarForeColor = Color.White;
-            dtpReminder.CalendarMonthBackground = Color.FromArgb(52, 73, 94);
-            dtpReminder.CustomFormat = "dd/MM/yyyy HH:mm";
-            dtpReminder.Font = new Font("Segoe UI", 9F);
-            dtpReminder.Format = DateTimePickerFormat.Custom;
-            dtpReminder.Location = new Point(100, 152);
-            dtpReminder.Name = "dtpReminder";
-            dtpReminder.ShowCheckBox = true;
-            dtpReminder.Size = new Size(200, 23);
-            dtpReminder.TabIndex = 8;
-            // 
-            // separatorReminder
-            // 
-            separatorReminder.BackColor = Color.FromArgb(80, 90, 100);
-            separatorReminder.Location = new Point(20, 185);
-            separatorReminder.Name = "separatorReminder";
-            separatorReminder.Size = new Size(641, 1);
-            separatorReminder.TabIndex = 9;
-            // 
-            // pnlFormatting
-            // 
-            pnlFormatting.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            pnlFormatting.BackColor = Color.FromArgb(44, 62, 80);
-            pnlFormatting.Controls.Add(btnBold);
-            pnlFormatting.Controls.Add(btnItalic);
-            pnlFormatting.Controls.Add(btnUnderline);
-            pnlFormatting.Controls.Add(btnFontColor);
-            pnlFormatting.Controls.Add(btnBackColor);
-            pnlFormatting.Controls.Add(btnMoreFormatting);
-            pnlFormatting.Location = new Point(20, 195);
-            pnlFormatting.Name = "pnlFormatting";
-            pnlFormatting.Padding = new Padding(5);
-            pnlFormatting.Size = new Size(641, 45);
-            pnlFormatting.TabIndex = 10;
             // 
             // btnBold
             // 
@@ -345,45 +198,6 @@ namespace Digital_Notes_Manager
             btnMoreFormatting.UseVisualStyleBackColor = false;
             btnMoreFormatting.Click += btnMoreFormatting_Click;
             // 
-            // lblContent
-            // 
-            lblContent.AutoSize = true;
-            lblContent.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblContent.ForeColor = Color.FromArgb(236, 240, 241);
-            lblContent.Location = new Point(20, 252);
-            lblContent.Name = "lblContent";
-            lblContent.Size = new Size(64, 15);
-            lblContent.TabIndex = 11;
-            lblContent.Text = "📄 Content:";
-            // 
-            // rtbContent
-            // 
-            rtbContent.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            rtbContent.BackColor = Color.FromArgb(52, 73, 94);
-            rtbContent.BorderStyle = BorderStyle.FixedSingle;
-            rtbContent.Font = new Font("Segoe UI", 10F);
-            rtbContent.ForeColor = Color.White;
-            rtbContent.Location = new Point(20, 272);
-            rtbContent.Name = "rtbContent";
-            rtbContent.RightToLeft = RightToLeft.No;
-            rtbContent.ScrollBars = RichTextBoxScrollBars.Vertical;
-            rtbContent.Size = new Size(641, 180);
-            rtbContent.TabIndex = 12;
-            rtbContent.Text = "";
-            // 
-            // pnlActions
-            // 
-            pnlActions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            pnlActions.BackColor = Color.FromArgb(35, 45, 60);
-            pnlActions.Controls.Add(btnImportFromFile);
-            pnlActions.Controls.Add(btnSetBackground);
-            pnlActions.Controls.Add(btnVoiceToText);
-            pnlActions.Controls.Add(btnSave);
-            pnlActions.Location = new Point(0, 460);
-            pnlActions.Name = "pnlActions";
-            pnlActions.Size = new Size(680, 60);
-            pnlActions.TabIndex = 13;
-            // 
             // btnImportFromFile
             // 
             btnImportFromFile.BackColor = Color.FromArgb(58, 98, 140);
@@ -454,19 +268,6 @@ namespace Digital_Notes_Manager
             btnSave.UseVisualStyleBackColor = false;
             btnSave.Click += btnSave_Click;
             // 
-            // txtNewCategory
-            // 
-            txtNewCategory.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txtNewCategory.BackColor = Color.FromArgb(52, 73, 94);
-            txtNewCategory.BorderStyle = BorderStyle.FixedSingle;
-            txtNewCategory.Font = new Font("Segoe UI", 10F);
-            txtNewCategory.ForeColor = Color.White;
-            txtNewCategory.Location = new Point(310, 62);
-            txtNewCategory.Name = "txtNewCategory";
-            txtNewCategory.RightToLeft = RightToLeft.No;
-            txtNewCategory.Size = new Size(150, 25);
-            txtNewCategory.TabIndex = 2;
-            // 
             // btnAddCategory
             // 
             btnAddCategory.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -486,12 +287,210 @@ namespace Digital_Notes_Manager
             btnAddCategory.UseVisualStyleBackColor = false;
             btnAddCategory.Click += btnAddCategory_Click;
             // 
+            // pnlHeader
+            // 
+            pnlHeader.BackColor = Color.FromArgb(26, 35, 45);
+            pnlHeader.Controls.Add(btnClose);
+            pnlHeader.Controls.Add(btnMinimize);
+            pnlHeader.Controls.Add(lblTitle);
+            pnlHeader.Dock = DockStyle.Top;
+            pnlHeader.Location = new Point(0, 0);
+            pnlHeader.Name = "pnlHeader";
+            pnlHeader.Size = new Size(680, 50);
+            pnlHeader.TabIndex = 0;
+            pnlHeader.Paint += pnlHeader_Paint;
+            // 
+            // lblTitle
+            // 
+            lblTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            lblTitle.ForeColor = Color.White;
+            lblTitle.Location = new Point(10, 12);
+            lblTitle.Name = "lblTitle";
+            lblTitle.Size = new Size(200, 25);
+            lblTitle.TabIndex = 0;
+            lblTitle.Text = "✏️ Note Editor";
+            lblTitle.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // pnlFormatting
+            // 
+            pnlFormatting.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            pnlFormatting.BackColor = Color.FromArgb(44, 62, 80);
+            pnlFormatting.Controls.Add(btnBold);
+            pnlFormatting.Controls.Add(btnItalic);
+            pnlFormatting.Controls.Add(btnUnderline);
+            pnlFormatting.Controls.Add(btnFontColor);
+            pnlFormatting.Controls.Add(btnBackColor);
+            pnlFormatting.Controls.Add(btnMoreFormatting);
+            pnlFormatting.Location = new Point(20, 195);
+            pnlFormatting.Name = "pnlFormatting";
+            pnlFormatting.Padding = new Padding(5);
+            pnlFormatting.Size = new Size(641, 45);
+            pnlFormatting.TabIndex = 10;
+            // 
+            // pnlActions
+            // 
+            pnlActions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            pnlActions.BackColor = Color.FromArgb(35, 45, 60);
+            pnlActions.Controls.Add(btnImportFromFile);
+            pnlActions.Controls.Add(btnSetBackground);
+            pnlActions.Controls.Add(btnVoiceToText);
+            pnlActions.Controls.Add(btnSave);
+            pnlActions.Location = new Point(0, 460);
+            pnlActions.Name = "pnlActions";
+            pnlActions.Size = new Size(680, 60);
+            pnlActions.TabIndex = 13;
+            // 
+            // separatorTitle
+            // 
+            separatorTitle.BackColor = Color.FromArgb(80, 90, 100);
+            separatorTitle.Location = new Point(20, 95);
+            separatorTitle.Name = "separatorTitle";
+            separatorTitle.Size = new Size(641, 1);
+            separatorTitle.TabIndex = 3;
+            // 
+            // separatorCategory
+            // 
+            separatorCategory.BackColor = Color.FromArgb(80, 90, 100);
+            separatorCategory.Location = new Point(20, 140);
+            separatorCategory.Name = "separatorCategory";
+            separatorCategory.Size = new Size(641, 1);
+            separatorCategory.TabIndex = 6;
+            // 
+            // separatorReminder
+            // 
+            separatorReminder.BackColor = Color.FromArgb(80, 90, 100);
+            separatorReminder.Location = new Point(20, 185);
+            separatorReminder.Name = "separatorReminder";
+            separatorReminder.Size = new Size(641, 1);
+            separatorReminder.TabIndex = 9;
+            // 
+            // lblNoteTitle
+            // 
+            lblNoteTitle.AutoSize = true;
+            lblNoteTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblNoteTitle.ForeColor = Color.FromArgb(236, 240, 241);
+            lblNoteTitle.Location = new Point(20, 65);
+            lblNoteTitle.Name = "lblNoteTitle";
+            lblNoteTitle.Size = new Size(51, 15);
+            lblNoteTitle.TabIndex = 1;
+            lblNoteTitle.Text = "📝 Title:";
+            // 
+            // lblCategory
+            // 
+            lblCategory.AutoSize = true;
+            lblCategory.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblCategory.ForeColor = Color.FromArgb(236, 240, 241);
+            lblCategory.Location = new Point(20, 110);
+            lblCategory.Name = "lblCategory";
+            lblCategory.Size = new Size(76, 15);
+            lblCategory.TabIndex = 4;
+            lblCategory.Text = "📂 Category:";
+            // 
+            // lblReminder
+            // 
+            lblReminder.AutoSize = true;
+            lblReminder.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblReminder.ForeColor = Color.FromArgb(236, 240, 241);
+            lblReminder.Location = new Point(20, 155);
+            lblReminder.Name = "lblReminder";
+            lblReminder.Size = new Size(81, 15);
+            lblReminder.TabIndex = 7;
+            lblReminder.Text = "⏰ Reminder:";
+            // 
+            // lblContent
+            // 
+            lblContent.AutoSize = true;
+            lblContent.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblContent.ForeColor = Color.FromArgb(236, 240, 241);
+            lblContent.Location = new Point(20, 252);
+            lblContent.Name = "lblContent";
+            lblContent.Size = new Size(69, 15);
+            lblContent.TabIndex = 11;
+            lblContent.Text = "📄 Content:";
+            // 
+            // txtNoteTitle
+            // 
+            txtNoteTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            txtNoteTitle.BackColor = Color.FromArgb(52, 73, 94);
+            txtNoteTitle.BorderStyle = BorderStyle.FixedSingle;
+            txtNoteTitle.Font = new Font("Segoe UI", 10F);
+            txtNoteTitle.ForeColor = Color.White;
+            txtNoteTitle.Location = new Point(100, 62);
+            txtNoteTitle.Name = "txtNoteTitle";
+            txtNoteTitle.RightToLeft = RightToLeft.No;
+            txtNoteTitle.Size = new Size(561, 25);
+            txtNoteTitle.TabIndex = 2;
+            // 
+            // txtNewCategory
+            // 
+            txtNewCategory.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            txtNewCategory.BackColor = Color.FromArgb(52, 73, 94);
+            txtNewCategory.BorderStyle = BorderStyle.FixedSingle;
+            txtNewCategory.Font = new Font("Segoe UI", 10F);
+            txtNewCategory.ForeColor = Color.White;
+            txtNewCategory.Location = new Point(310, 62);
+            txtNewCategory.Name = "txtNewCategory";
+            txtNewCategory.RightToLeft = RightToLeft.No;
+            txtNewCategory.Size = new Size(150, 25);
+            txtNewCategory.TabIndex = 2;
+            // 
+            // rtbContent
+            // 
+            rtbContent.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            rtbContent.BackColor = Color.FromArgb(52, 73, 94);
+            rtbContent.BorderStyle = BorderStyle.FixedSingle;
+            rtbContent.Font = new Font("Segoe UI", 10F);
+            rtbContent.ForeColor = Color.White;
+            rtbContent.Location = new Point(20, 272);
+            rtbContent.Name = "rtbContent";
+            rtbContent.RightToLeft = RightToLeft.No;
+            rtbContent.ScrollBars = RichTextBoxScrollBars.Vertical;
+            rtbContent.Size = new Size(641, 180);
+            rtbContent.TabIndex = 12;
+            rtbContent.Text = "";
+            // 
+            // categorySelector
+            // 
+            categorySelector.BackColor = Color.FromArgb(52, 73, 94);
+            categorySelector.DropDownStyle = ComboBoxStyle.DropDownList;
+            categorySelector.FlatStyle = FlatStyle.Flat;
+            categorySelector.Font = new Font("Segoe UI", 9F);
+            categorySelector.ForeColor = Color.White;
+            categorySelector.Location = new Point(100, 107);
+            categorySelector.Name = "categorySelector";
+            categorySelector.RightToLeft = RightToLeft.No;
+            categorySelector.Size = new Size(200, 23);
+            categorySelector.TabIndex = 5;
+            // 
+            // dtpReminder
+            // 
+            dtpReminder.CalendarForeColor = Color.White;
+            dtpReminder.CalendarMonthBackground = Color.FromArgb(52, 73, 94);
+            dtpReminder.CustomFormat = "dd/MM/yyyy HH:mm";
+            dtpReminder.Font = new Font("Segoe UI", 9F);
+            dtpReminder.Format = DateTimePickerFormat.Custom;
+            dtpReminder.Location = new Point(100, 152);
+            dtpReminder.Name = "dtpReminder";
+            dtpReminder.ShowCheckBox = true;
+            dtpReminder.Size = new Size(200, 23);
+            dtpReminder.TabIndex = 8;
+            // 
+            // textBox1
+            // 
+            textBox1.BackColor = Color.FromArgb(44, 62, 80);
+            textBox1.BorderStyle = BorderStyle.FixedSingle;
+            textBox1.Location = new Point(323, 107);
+            textBox1.Name = "textBox1";
+            textBox1.Size = new Size(123, 25);
+            textBox1.TabIndex = 14;
+            // 
             // NoteEditorForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(44, 62, 80);
             ClientSize = new Size(680, 520);
+            Controls.Add(textBox1);
             Controls.Add(pnlActions);
             Controls.Add(rtbContent);
             Controls.Add(lblContent);
@@ -551,5 +550,6 @@ namespace Digital_Notes_Manager
         private Panel separatorCategory;
         private Panel separatorReminder;
         private OpenFileDialog openFileDialog1;
+        private TextBox textBox1;
     }
 }

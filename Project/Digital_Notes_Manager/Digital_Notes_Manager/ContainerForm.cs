@@ -62,5 +62,6 @@ namespace Digital_Notes_Manager
             PanelForms.Controls.Add(login);
             login.Show();
         }
+
     }
 }

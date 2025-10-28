@@ -110,6 +110,7 @@
             btnMaximize.TabIndex = 4;
             btnMaximize.Text = "⬜";
             btnMaximize.UseVisualStyleBackColor = true;
+            btnMaximize.Click += btnMaximize_Click;
             // 
             // btnClose
             // 
@@ -142,7 +143,7 @@
             PanelForms.Size = new Size(857, 507);
             PanelForms.TabIndex = 7;
             // 
-            // MaInForm
+            // ContainerForm
             // 
             AutoScaleMode = AutoScaleMode.None;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -152,7 +153,7 @@
             Controls.Add(TitleBar);
             Cursor = Cursors.Hand;
             FormBorderStyle = FormBorderStyle.None;
-            Name = "MaInForm";
+            Name = "ContainerForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "MaInForm";
             TitleBar.ResumeLayout(false);

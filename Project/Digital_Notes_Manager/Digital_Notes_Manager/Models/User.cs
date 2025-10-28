@@ -16,5 +16,6 @@ namespace Digital_Notes_Manager.Models
         public string Password { get; set; }
         public string? Phone { get; set; }
         public string? ImagePath { get; set; }
+        public bool IsNewUser { get; set; } = true;
     }
 }

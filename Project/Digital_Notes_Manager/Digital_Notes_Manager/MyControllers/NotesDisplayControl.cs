@@ -1,9 +1,9 @@
 ﻿using Digital_Notes_Manager.Models;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Digital_Notes_Manager.MyControllers
@@ -13,7 +13,12 @@ namespace Digital_Notes_Manager.MyControllers
         private FlowLayoutPanel flowLayoutPanel;
         private List<NoteItem> notes = new List<NoteItem>();
         private ViewMode currentViewMode = ViewMode.Overview;
+        private DisplayLayout currentLayout = DisplayLayout.List;
         private NoteItem selectedNote;
+
+        // Events for Edit and Delete actions
+        public event EventHandler<int> OnEditNote;
+        public event EventHandler<int> OnDeleteNote;
 
         public enum ViewMode
         {
@@ -23,18 +28,32 @@ namespace Digital_Notes_Manager.MyControllers
             Full = 3
         }
 
-        public ViewMode CurrentViewMode 
-        { 
+        public enum DisplayLayout
+        {
+            List = 0,
+            Grid =1
+        }
+
+        public ViewMode CurrentViewMode
+        {
             get => currentViewMode;
             private set => currentViewMode = value;
         }
 
+        public DisplayLayout CurrentLayout
+        {
+            get => currentLayout;
+            set => currentLayout = value;
+        }
+
         public class NoteItem
         {
+            public int Id { get; set; }
             public string Title { get; set; }
             public string Content { get; set; }
             public string Category { get; set; }
             public DateTime CreatedDate { get; set; }
+            public DateTime? ModifiedDate { get; set; }
         }
 
         public NotesDisplayControl()
@@ -50,12 +69,13 @@ namespace Digital_Notes_Manager.MyControllers
 
             this.flowLayoutPanel.AutoScroll = true;
             this.flowLayoutPanel.Dock = DockStyle.Fill;
-            this.flowLayoutPanel.BackColor = Color.FromArgb(248, 249, 250);
+            this.flowLayoutPanel.BackColor = Color.FromArgb(240, 242, 245);
             this.flowLayoutPanel.FlowDirection = FlowDirection.TopDown;
             this.flowLayoutPanel.WrapContents = false;
+            this.flowLayoutPanel.Padding = new Padding(15, 15, 15, 15);
 
             this.Controls.Add(this.flowLayoutPanel);
-            this.BackColor = Color.FromArgb(248, 249, 250);
+            this.BackColor = Color.FromArgb(240, 242, 245);
 
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -66,14 +86,16 @@ namespace Digital_Notes_Manager.MyControllers
             this.Dock = DockStyle.Fill;
         }
 
-        public void AddNote(string title, string category, string content, DateTime createdDate)
+        public void AddNote(int id, string title, string category, string content, DateTime createdDate, DateTime? modifiedDate = null)
         {
             notes.Add(new NoteItem
             {
+                Id = id,
                 Title = title,
                 Category = category,
                 Content = content,
-                CreatedDate = createdDate
+                CreatedDate = createdDate,
+                ModifiedDate = modifiedDate
             });
         }
 
@@ -82,44 +104,33 @@ namespace Digital_Notes_Manager.MyControllers
             notes = notesList;
         }
 
-        public void RefreshDisplay(ViewMode mode)
+        public void RefreshDisplay(ViewMode mode, DisplayLayout layout)
         {
             currentViewMode = mode;
+            currentLayout = layout;
             flowLayoutPanel.Controls.Clear();
+
+            if (layout == DisplayLayout.Grid)
+            {
+                flowLayoutPanel.FlowDirection = FlowDirection.LeftToRight;
+                flowLayoutPanel.WrapContents = true;
+            }
+            else
+            {
+                flowLayoutPanel.FlowDirection = FlowDirection.TopDown;
+                flowLayoutPanel.WrapContents = false;
+            }
 
             foreach (var note in notes)
             {
-                var noteControl = CreateNoteControl(note, mode);
-                noteControl.Click += (s, e) => OpenNoteEditor(note);
+                var noteControl = CreateNoteControl(note, mode, layout);
                 flowLayoutPanel.Controls.Add(noteControl);
             }
         }
 
-        private void OpenNoteEditor(NoteItem note)
+        public void RefreshDisplay(ViewMode mode)
         {
-            try
-            {
-                using (var context = new DigitalNotesManagerSystemDBContext())
-                {
-                    var existingNote = context.Notes
-                        .FirstOrDefault(n => n.Title == note.Title && 
-                                          n.ContentRtf == note.Content);
-
-                    if (existingNote != null)
-                    {
-                        // Open existing note in editor
-                        NoteEditorForm editor = new NoteEditorForm(existingNote);
-                        editor.WindowState = FormWindowState.Normal;
-                        editor.StartPosition = FormStartPosition.CenterScreen;
-                        editor.ShowDialog();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error opening note: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            RefreshDisplay(mode, currentLayout);
         }
 
         public NoteItem GetSelectedNote()
@@ -132,26 +143,108 @@ namespace Digital_Notes_Manager.MyControllers
             selectedNote = note;
         }
 
-        private Control CreateNoteControl(NoteItem note, ViewMode mode)
+        private Control CreateNoteControl(NoteItem note, ViewMode mode, DisplayLayout layout)
         {
             var panel = new Panel();
-            panel.Width = flowLayoutPanel.Width - 20;
-            panel.AutoSize = true;
-            panel.BorderStyle = BorderStyle.FixedSingle;
+
+            if (layout == DisplayLayout.Grid)
+            {
+                panel.Width = 280;
+                panel.Height = GetHeightForMode(mode);
+            }
+            else
+            {
+                panel.Width = flowLayoutPanel.Width - 50;
+                panel.AutoSize = false;
+                panel.Height = GetHeightForMode(mode);
+            }
+
+            panel.BorderStyle = BorderStyle.None;
             panel.BackColor = Color.White;
-            panel.Padding = new Padding(12);
-            panel.Margin = new Padding(0, 0, 0, 8);
+            panel.Padding = new Padding(15);
+            panel.Margin = new Padding(0, 0, 10, 10);
             panel.Cursor = Cursors.Hand;
+
+            // Add note-like shadow and border effect
+            panel.Paint += (s, e) =>
+            {
+                var rect = panel.ClientRectangle;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                // Draw soft shadow
+                using (var shadowPath = GetRoundedRect(new Rectangle(rect.X + 2, rect.Y + 3, rect.Width - 2, rect.Height - 2), 6))
+                {
+                    using (var shadowBrush = new SolidBrush(Color.FromArgb(25, 0, 0, 0)))
+                    {
+                        e.Graphics.FillPath(shadowBrush, shadowPath);
+                    }
+                }
+
+                // Draw main note body
+                using (var path = GetRoundedRect(new Rectangle(rect.X, rect.Y, rect.Width - 4, rect.Height - 4), 6))
+                {
+                    // Background
+                    using (var brush = new SolidBrush(panel.BackColor))
+                    {
+                        e.Graphics.FillPath(brush, path);
+                    }
+
+                    // Light border (like paper edge)
+                    using (var pen = new Pen(Color.FromArgb(200, 210, 220), 1))
+                    {
+                        e.Graphics.DrawPath(pen, path);
+                    }
+
+                    // Slight inner highlight (paper texture effect)
+                    using (var highlightPath = GetRoundedRect(new Rectangle(rect.X + 1, rect.Y + 1, rect.Width - 6, rect.Height - 6), 5))
+                    {
+                        using (var highlightPen = new Pen(Color.FromArgb(15, 255, 255, 255), 1))
+                        {
+                            e.Graphics.DrawPath(highlightPen, highlightPath);
+                        }
+                    }
+                }
+
+                // Add subtle left accent line (like note binding)
+                using (var accentBrush = new SolidBrush(GetCategoryColor(((NoteItem)panel.Tag).Category)))
+                {
+                    e.Graphics.FillRectangle(accentBrush, 6, 8, 3, rect.Height - 20);
+                }
+            };
 
             // Add hover effect
             panel.MouseEnter += (s, e) => {
-                panel.BackColor = Color.FromArgb(245, 245, 245);
+                panel.BackColor = Color.FromArgb(248, 250, 252);
+                panel.Invalidate();
             };
             panel.MouseLeave += (s, e) => {
                 panel.BackColor = Color.White;
+                panel.Invalidate();
             };
 
-            int yPosition = 5;
+            // Create action buttons panel
+            var actionPanel = new Panel
+            {
+                Width = panel.Width - 30,
+                Height = 35,
+                BackColor = Color.Transparent,
+                Dock = DockStyle.Bottom
+            };
+
+            var btnEdit = CreateActionButton("✏️ Edit", Color.FromArgb(52, 152, 219), 0);
+            btnEdit.Click += (s, e) => OnEditNote?.Invoke(this, note.Id);
+            actionPanel.Controls.Add(btnEdit);
+
+            var btnDelete = CreateActionButton("🗑️ Delete", Color.FromArgb(231, 76, 60), btnEdit.Width + 5);
+            btnDelete.Click += (s, e) => OnDeleteNote?.Invoke(this, note.Id);
+            actionPanel.Controls.Add(btnDelete);
+
+            panel.Controls.Add(actionPanel);
+
+            // Store note in Tag for Paint event
+            panel.Tag = note;
+
+            int yPosition = 10;
 
             switch (mode)
             {
@@ -169,156 +262,324 @@ namespace Digital_Notes_Manager.MyControllers
                     break;
             }
 
-            // Add click handler to select note
-            panel.Click += (s, e) => {
-                SetSelectedNote(note);
-                // Existing click handling
-            };
+            panel.Click += (s, e) => SetSelectedNote(note);
 
             return panel;
         }
 
+        private Button CreateActionButton(string text, Color color, int xPosition)
+        {
+            var btn = new Button
+            {
+                Text = text,
+                Width = 90,
+                Height = 30,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = color,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Location = new Point(xPosition, 0)
+            };
+
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = ControlPaint.Light(color, 0.1f);
+            btn.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(color, 0.1f);
+
+            return btn;
+        }
+
+        private int GetHeightForMode(ViewMode mode)
+        {
+            switch (mode)
+            {
+                case ViewMode.TitleOnly: return 110;
+                case ViewMode.Overview: return 150;
+                case ViewMode.Complex: return 200;
+                case ViewMode.Full: return 280;
+                default: return 150;
+            }
+        }
+
+        private GraphicsPath GetRoundedRect(Rectangle rect, int radius)
+        {
+            var path = new GraphicsPath();
+            path.AddArc(rect.X, rect.Y, radius, radius, 180, 90);
+            path.AddArc(rect.Right - radius, rect.Y, radius, radius, 270, 90);
+            path.AddArc(rect.Right - radius, rect.Bottom - radius, radius, radius, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - radius, radius, radius, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private Color GetCategoryColor(string category)
+        {
+            // Generate consistent color based on category name
+            if (string.IsNullOrEmpty(category))
+                return Color.FromArgb(149, 165, 166);
+
+            int hash = category.GetHashCode();
+            Random rnd = new Random(hash);
+
+            Color[] colors = new Color[]
+            {
+                Color.FromArgb(52, 152, 219),   // Blue
+                Color.FromArgb(155, 89, 182),   // Purple
+                Color.FromArgb(46, 204, 113),   // Green
+                Color.FromArgb(241, 196, 15),   // Yellow
+                Color.FromArgb(230, 126, 34),   // Orange
+                Color.FromArgb(231, 76, 60),    // Red
+                Color.FromArgb(26, 188, 156),   // Turquoise
+                Color.FromArgb(142, 68, 173)    // Dark Purple
+            };
+
+            return colors[Math.Abs(hash) % colors.Length];
+        }
+
         private void AddTitleOnly(Panel panel, NoteItem note, ref int yPosition)
         {
-            var lblTitle = new Label();
-            lblTitle.Text = note.Title;
-            lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(32, 34, 45);
-            lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(5, yPosition);
+            var lblTitle = new Label
+            {
+                Text = note.Title,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(44, 62, 80),
+                AutoSize = false,
+                Width = panel.Width - 40,
+                Height = 30,
+                Location = new Point(18, yPosition),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
             panel.Controls.Add(lblTitle);
-            yPosition += 25;
+            yPosition += 35;
 
-            var lblDate = new Label();
-            lblDate.Text = note.CreatedDate.ToString("dd/MM/yyyy");
-            lblDate.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
-            lblDate.ForeColor = Color.FromArgb(100, 100, 100);
-            lblDate.AutoSize = true;
-            lblDate.Location = new Point(5, yPosition);
+            var lblDate = new Label
+            {
+                Text = $"📅 {note.CreatedDate:dd MMM yyyy}",
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = Color.FromArgb(149, 165, 166),
+                AutoSize = true,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(lblDate);
-
-            panel.Height = 50;
         }
 
         private void AddOverview(Panel panel, NoteItem note, ref int yPosition)
         {
-            var lblTitle = new Label();
-            lblTitle.Text = note.Title;
-            lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(32, 34, 45);
-            lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(5, yPosition);
+            var lblTitle = new Label
+            {
+                Text = note.Title,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(44, 62, 80),
+                AutoSize = false,
+                Width = panel.Width - 40,
+                Height = 30,
+                Location = new Point(18, yPosition),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
             panel.Controls.Add(lblTitle);
-            yPosition += 28;
+            yPosition += 35;
 
-            var lblCategory = new Label();
-            lblCategory.Text = "Category: " + note.Category;
-            lblCategory.Font = new Font("Segoe UI", 10F);
-            lblCategory.ForeColor = Color.FromArgb(70, 130, 180);
-            lblCategory.AutoSize = true;
-            lblCategory.Location = new Point(5, yPosition);
-            panel.Controls.Add(lblCategory);
-            yPosition += 24;
+            var categoryBadge = new Label
+            {
+                Text = $"  {note.Category}  ",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = Color.White,
+                BackColor = GetCategoryColor(note.Category),
+                AutoSize = true,
+                Location = new Point(18, yPosition),
+                Padding = new Padding(8, 4, 8, 4)
+            };
+            panel.Controls.Add(categoryBadge);
+            yPosition += 30;
 
-            var lblDate = new Label();
-            lblDate.Text = note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
-            lblDate.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
-            lblDate.ForeColor = Color.FromArgb(100, 100, 100);
-            lblDate.AutoSize = true;
-            lblDate.Location = new Point(5, yPosition);
+            var lblDate = new Label
+            {
+                Text = $"📅 Created: {note.CreatedDate:dd MMM yyyy, HH:mm}",
+                Font = new Font("Segoe UI", 8F),
+                ForeColor = Color.FromArgb(149, 165, 166),
+                AutoSize = true,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(lblDate);
+            yPosition += 20;
 
-            panel.Height = 80;
+            if (note.ModifiedDate.HasValue)
+            {
+                var lblModified = new Label
+                {
+                    Text = $"✏️ Modified: {note.ModifiedDate.Value:dd MMM yyyy, HH:mm}",
+                    Font = new Font("Segoe UI", 8F),
+                    ForeColor = Color.FromArgb(149, 165, 166),
+                    AutoSize = true,
+                    Location = new Point(18, yPosition)
+                };
+                panel.Controls.Add(lblModified);
+            }
         }
 
         private void AddComplex(Panel panel, NoteItem note, ref int yPosition)
         {
-            var lblTitle = new Label();
-            lblTitle.Text = note.Title;
-            lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(32, 34, 45);
-            lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(5, yPosition);
+            var lblTitle = new Label
+            {
+                Text = note.Title,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(44, 62, 80),
+                AutoSize = false,
+                Width = panel.Width - 40,
+                Height = 30,
+                Location = new Point(18, yPosition),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
             panel.Controls.Add(lblTitle);
-            yPosition += 28;
+            yPosition += 35;
 
-            var lblCategory = new Label();
-            lblCategory.Text = "Category: " + note.Category;
-            lblCategory.Font = new Font("Segoe UI", 10F);
-            lblCategory.ForeColor = Color.FromArgb(70, 130, 180);
-            lblCategory.AutoSize = true;
-            lblCategory.Location = new Point(5, yPosition);
-            panel.Controls.Add(lblCategory);
-            yPosition += 24;
+            var categoryBadge = new Label
+            {
+                Text = $"  {note.Category}  ",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = Color.White,
+                BackColor = GetCategoryColor(note.Category),
+                AutoSize = true,
+                Location = new Point(18, yPosition),
+                Padding = new Padding(8, 4, 8, 4)
+            };
+            panel.Controls.Add(categoryBadge);
+            yPosition += 35;
 
-            string preview = note.Content.Length > 100 ? note.Content.Substring(0, 100) + "..." : note.Content;
-            var lblPreview = new Label();
-            lblPreview.Text = preview;
-            lblPreview.Font = new Font("Segoe UI", 9F);
-            lblPreview.ForeColor = Color.FromArgb(60, 60, 60);
-            lblPreview.AutoSize = true;
-            lblPreview.MaximumSize = new Size(panel.Width - 20, 40);
-            lblPreview.Location = new Point(5, yPosition);
+            string plainText = StripRtf(note.Content);
+            string preview = plainText.Length > 80 ? plainText.Substring(0, 80) + "..." : plainText;
+
+            var lblPreview = new Label
+            {
+                Text = preview,
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = Color.FromArgb(52, 73, 94),
+                AutoSize = false,
+                Width = panel.Width - 40,
+                Height = 45,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(lblPreview);
             yPosition += 50;
 
-            var lblDate = new Label();
-            lblDate.Text = note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
-            lblDate.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
-            lblDate.ForeColor = Color.FromArgb(100, 100, 100);
-            lblDate.AutoSize = true;
-            lblDate.Location = new Point(5, yPosition);
+            var lblDate = new Label
+            {
+                Text = $"📅 {note.CreatedDate:dd MMM yyyy, HH:mm}",
+                Font = new Font("Segoe UI", 8F),
+                ForeColor = Color.FromArgb(149, 165, 166),
+                AutoSize = true,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(lblDate);
-
-            panel.Height = 130;
         }
 
         private void AddFull(Panel panel, NoteItem note, ref int yPosition)
         {
-            var lblTitle = new Label();
-            lblTitle.Text = note.Title;
-            lblTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(32, 34, 45);
-            lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(5, yPosition);
+            var lblTitle = new Label
+            {
+                Text = note.Title,
+                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(44, 62, 80),
+                AutoSize = false,
+                Width = panel.Width - 40,
+                Height = 35,
+                Location = new Point(18, yPosition),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
             panel.Controls.Add(lblTitle);
-            yPosition += 30;
+            yPosition += 40;
 
-            var lblCategory = new Label();
-            lblCategory.Text = "Category: " + note.Category;
-            lblCategory.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblCategory.ForeColor = Color.FromArgb(70, 130, 180);
-            lblCategory.AutoSize = true;
-            lblCategory.Location = new Point(5, yPosition);
-            panel.Controls.Add(lblCategory);
-            yPosition += 26;
+            var categoryBadge = new Label
+            {
+                Text = $"  📁 {note.Category}  ",
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                ForeColor = Color.White,
+                BackColor = GetCategoryColor(note.Category),
+                AutoSize = true,
+                Location = new Point(18, yPosition),
+                Padding = new Padding(10, 5, 10, 5)
+            };
+            panel.Controls.Add(categoryBadge);
+            yPosition += 38;
 
-            var richTextBox = new RichTextBox();
-            richTextBox.Text = note.Content;
-            richTextBox.Font = new Font("Segoe UI", 9F);
-            richTextBox.ReadOnly = true;
-            richTextBox.BorderStyle = BorderStyle.None;
-            richTextBox.BackColor = Color.FromArgb(250, 250, 252);
-            richTextBox.Width = panel.Width - 20;
-            richTextBox.Height = Math.Min(150, Math.Max(50, note.Content.Length / 50));
-            richTextBox.Location = new Point(5, yPosition);
+            var separator = new Panel
+            {
+                Height = 1,
+                Width = panel.Width - 40,
+                BackColor = Color.FromArgb(220, 220, 225),
+                Location = new Point(18, yPosition)
+            };
+            panel.Controls.Add(separator);
+            yPosition += 10;
+
+            string plainText = StripRtf(note.Content);
+            var richTextBox = new RichTextBox
+            {
+                Text = plainText,
+                Font = new Font("Segoe UI", 9F),
+                ReadOnly = true,
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.FromArgb(250, 251, 252),
+                Width = panel.Width - 40,
+                Height = 90,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(richTextBox);
-            yPosition += richTextBox.Height + 10;
+            yPosition += 100;
 
-            var lblDate = new Label();
-            lblDate.Text = "Date : " + note.CreatedDate.ToString("dd/MM/yyyy HH:mm");
-            lblDate.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
-            lblDate.ForeColor = Color.FromArgb(100, 100, 100);
-            lblDate.AutoSize = true;
-            lblDate.Location = new Point(5, yPosition);
+            var lblDate = new Label
+            {
+                Text = $"📅 Created: {note.CreatedDate:dd MMMM yyyy, HH:mm}",
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = Color.FromArgb(127, 140, 141),
+                AutoSize = true,
+                Location = new Point(18, yPosition)
+            };
             panel.Controls.Add(lblDate);
+            yPosition += 18;
 
-            panel.Height = yPosition + 30;
+            if (note.ModifiedDate.HasValue)
+            {
+                var lblModified = new Label
+                {
+                    Text = $"✏️ Last Modified: {note.ModifiedDate.Value:dd MMMM yyyy, HH:mm}",
+                    Font = new Font("Segoe UI", 8.5F),
+                    ForeColor = Color.FromArgb(127, 140, 141),
+                    AutoSize = true,
+                    Location = new Point(18, yPosition)
+                };
+                panel.Controls.Add(lblModified);
+            }
+        }
+
+        private string StripRtf(string rtf)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(rtf) || !rtf.StartsWith("{\\rtf"))
+                    return rtf;
+
+                using (var richTextBox = new RichTextBox())
+                {
+                    richTextBox.Rtf = rtf;
+                    return richTextBox.Text;
+                }
+            }
+            catch
+            {
+                return rtf;
+            }
         }
 
         public List<NoteItem> GetNotes()
         {
             return notes.ToList();
+        }
+
+        public void ClearNotes()
+        {
+            notes.Clear();
+            flowLayoutPanel.Controls.Clear();
         }
     }
 }

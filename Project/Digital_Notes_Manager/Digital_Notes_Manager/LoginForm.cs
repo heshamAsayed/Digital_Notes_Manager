@@ -33,7 +33,7 @@ namespace Digital_Notes_Manager
         /// </summary>
         public LoginForm(string message) : this()
         {
-            Notifications.Notfy(message, this);
+            Notifications.Notify(message, this,NotificationType.Success);
         }
 
         /// <summary>
@@ -66,16 +66,16 @@ namespace Digital_Notes_Manager
                 //var user = GetUserAsync(txtEmail.Text.Trim(), txtPaswd.Text.Trim());
                 if (user != null)
                 {
-                    OpenDashboard(user); // Open main dashboard for the user
+                    OpenDashboard(user);
                 }
                 else
                 {
-                    Notifications.Notfy("Invalid email or password", this);
+                    Notifications.Notify("Invalid email or password", this,NotificationType.Error);
                 }
             }
             catch (Exception ex)
             {
-                Notifications.Notfy($"Login error: {ex.Message}", this);
+                Notifications.Notify($"Login error: {ex.Message}", this,NotificationType.Error);
             }
             finally
             {
@@ -90,7 +90,7 @@ namespace Digital_Notes_Manager
         {
             if (string.IsNullOrWhiteSpace(txtEmail.Text) || string.IsNullOrWhiteSpace(txtPaswd.Text))
             {
-                Notifications.Notfy("Please enter both email and password.", this);
+                Notifications.Notify("Please enter both email and password.", this,NotificationType.Warning);
                 return false;
             }
             return true;
@@ -109,13 +109,21 @@ namespace Digital_Notes_Manager
         /// </summary>
         private void OpenDashboard(User user)
         {
-            MainForm_Dashboard dashboard = new MainForm_Dashboard(user, "Welcome back, ");
+            MainForm_Dashboard dashboard;
+            if (user.IsNewUser)
+            {
+                user.IsNewUser = false;
+                context.SaveChanges();
+                dashboard = new MainForm_Dashboard(user, "Welcome You, ");
+            }
+            else
+                dashboard = new MainForm_Dashboard(user, "Welcome back, ");
             dashboard.WindowState = FormWindowState.Maximized;
             dashboard.FormBorderStyle = FormBorderStyle.None;
             dashboard.StartPosition = FormStartPosition.CenterScreen;
 
-            this.Close();
             containerform.Hide();// hide ConatinerForm
+            this.Close();
             dashboard.Show();
         }
 
@@ -202,7 +210,7 @@ namespace Digital_Notes_Manager
         {
             if (string.IsNullOrWhiteSpace(txtEmail.Text))
             {
-                Notifications.Notfy("Please enter your email address first.", this);
+                Notifications.Notify("Please enter your email address first.", this,NotificationType.Info);
                 txtEmail.Focus();
                 return;
             }
@@ -210,11 +218,11 @@ namespace Digital_Notes_Manager
             var user = context.Users.FirstOrDefault(u => u.Email == txtEmail.Text.Trim());
             if (user != null)
             {
-                Notifications.Notfy("Your password has been sent to your email address.", this);
+                Notifications.Notify("Your password has been sent to your email address.", this,NotificationType.Warning);
             }
             else
             {
-                Notifications.Notfy("No account found with this email address.", this);
+                Notifications.Notify("No account found with this email address.", this,NotificationType.Error);
             }
         }
 

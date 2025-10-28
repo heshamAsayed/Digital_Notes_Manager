@@ -197,12 +197,12 @@ namespace Digital_Notes_Manager
                 }
                 catch (Exception ex)
                 {
-                    Notifications.Notfy("Registration Failed! Error: " + ex.Message, this);
+                    Notifications.Notify("Registration Failed! Error: " + ex.Message, this,NotificationType.Error);
                 }
             }
             else
             {
-                Notifications.Notfy("Please correct the errors in the form.", this);
+                Notifications.Notify("Please correct the errors in the form.", this,NotificationType.Info);
             }
         }
 
