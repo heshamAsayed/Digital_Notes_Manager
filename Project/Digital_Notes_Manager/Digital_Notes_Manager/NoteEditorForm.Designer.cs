@@ -51,7 +51,6 @@ namespace Digital_Notes_Manager
             rtbContent = new RichTextBox();
             categorySelector = new ComboBox();
             dtpReminder = new DateTimePicker();
-            textBox1 = new TextBox();
             pnlHeader.SuspendLayout();
             pnlFormatting.SuspendLayout();
             pnlActions.SuspendLayout();
@@ -278,11 +277,13 @@ namespace Digital_Notes_Manager
             btnAddCategory.FlatStyle = FlatStyle.Flat;
             btnAddCategory.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnAddCategory.ForeColor = Color.White;
-            btnAddCategory.Location = new Point(470, 62);
+            btnAddCategory.Location = new Point(452, 110);
             btnAddCategory.Name = "btnAddCategory";
-            btnAddCategory.Size = new Size(30, 25);
+            btnAddCategory.Size = new Size(30, 20);
             btnAddCategory.TabIndex = 3;
             btnAddCategory.Text = "+";
+            btnAddCategory.TextAlign = ContentAlignment.TopCenter;
+            btnAddCategory.TextImageRelation = TextImageRelation.ImageBeforeText;
             toolTip1.SetToolTip(btnAddCategory, "Add Category");
             btnAddCategory.UseVisualStyleBackColor = false;
             btnAddCategory.Click += btnAddCategory_Click;
@@ -424,14 +425,14 @@ namespace Digital_Notes_Manager
             // txtNewCategory
             // 
             txtNewCategory.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txtNewCategory.BackColor = Color.FromArgb(52, 73, 94);
+            txtNewCategory.BackColor = Color.FromArgb(44, 62, 80);
             txtNewCategory.BorderStyle = BorderStyle.FixedSingle;
             txtNewCategory.Font = new Font("Segoe UI", 10F);
             txtNewCategory.ForeColor = Color.White;
-            txtNewCategory.Location = new Point(310, 62);
+            txtNewCategory.Location = new Point(323, 107);
             txtNewCategory.Name = "txtNewCategory";
             txtNewCategory.RightToLeft = RightToLeft.No;
-            txtNewCategory.Size = new Size(150, 25);
+            txtNewCategory.Size = new Size(123, 25);
             txtNewCategory.TabIndex = 2;
             // 
             // rtbContent
@@ -461,28 +462,21 @@ namespace Digital_Notes_Manager
             categorySelector.RightToLeft = RightToLeft.No;
             categorySelector.Size = new Size(200, 23);
             categorySelector.TabIndex = 5;
+            categorySelector.SelectedIndexChanged += categorySelector_SelectedIndexChanged;
             // 
             // dtpReminder
             // 
             dtpReminder.CalendarForeColor = Color.White;
             dtpReminder.CalendarMonthBackground = Color.FromArgb(52, 73, 94);
+            dtpReminder.Checked = false;
             dtpReminder.CustomFormat = "dd/MM/yyyy HH:mm";
             dtpReminder.Font = new Font("Segoe UI", 9F);
-            dtpReminder.Format = DateTimePickerFormat.Custom;
+            dtpReminder.Format = DateTimePickerFormat.Short;
             dtpReminder.Location = new Point(100, 152);
             dtpReminder.Name = "dtpReminder";
             dtpReminder.ShowCheckBox = true;
             dtpReminder.Size = new Size(200, 23);
             dtpReminder.TabIndex = 8;
-            // 
-            // textBox1
-            // 
-            textBox1.BackColor = Color.FromArgb(44, 62, 80);
-            textBox1.BorderStyle = BorderStyle.FixedSingle;
-            textBox1.Location = new Point(323, 107);
-            textBox1.Name = "textBox1";
-            textBox1.Size = new Size(123, 25);
-            textBox1.TabIndex = 14;
             // 
             // NoteEditorForm
             // 
@@ -490,7 +484,6 @@ namespace Digital_Notes_Manager
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(44, 62, 80);
             ClientSize = new Size(680, 520);
-            Controls.Add(textBox1);
             Controls.Add(pnlActions);
             Controls.Add(rtbContent);
             Controls.Add(lblContent);
@@ -550,6 +543,5 @@ namespace Digital_Notes_Manager
         private Panel separatorCategory;
         private Panel separatorReminder;
         private OpenFileDialog openFileDialog1;
-        private TextBox textBox1;
     }
 }

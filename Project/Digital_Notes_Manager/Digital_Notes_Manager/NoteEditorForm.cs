@@ -51,6 +51,7 @@ namespace Digital_Notes_Manager
         {
             txtNewCategory.PlaceholderText = "New category...";
             btnAddCategory.Click += btnAddCategory_Click;
+            //AddCategoryQuckly.Click += btnAddCategory_Click;
 
             // Optional: Add category on Enter key press
             txtNewCategory.KeyPress += (s, e) =>
@@ -157,7 +158,7 @@ namespace Digital_Notes_Manager
                             var categoryName = categorySelector.SelectedItem.ToString();
                             var category = context.Categories
                                 .FirstOrDefault(c => c.Name == categoryName);
-                            
+
                             if (category != null)
                                 note.CategoryId = category.Id;
                         }
@@ -350,6 +351,11 @@ namespace Digital_Notes_Manager
                 MessageBox.Show($"Error adding category: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void categorySelector_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

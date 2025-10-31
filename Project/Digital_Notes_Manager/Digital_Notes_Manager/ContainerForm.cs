@@ -63,5 +63,14 @@ namespace Digital_Notes_Manager
             login.Show();
         }
 
+        private void TitleBar_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void PanelForms_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
     }
 }

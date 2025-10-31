@@ -50,6 +50,7 @@
             TitleBar.Name = "TitleBar";
             TitleBar.Size = new Size(857, 36);
             TitleBar.TabIndex = 6;
+            TitleBar.Paint += TitleBar_Paint;
             // 
             // label1
             // 
@@ -142,6 +143,7 @@
             PanelForms.Name = "PanelForms";
             PanelForms.Size = new Size(857, 507);
             PanelForms.TabIndex = 7;
+            PanelForms.Paint += PanelForms_Paint;
             // 
             // ContainerForm
             // 

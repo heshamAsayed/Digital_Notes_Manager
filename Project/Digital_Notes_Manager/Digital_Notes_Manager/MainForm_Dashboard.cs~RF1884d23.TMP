@@ -245,7 +245,7 @@ namespace Digital_Notes_Manager
         {
             AddClickHandlers(ViewMode_Click,
                 titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
-                toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34,
+                titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
                 toolTitleOnlyMenuItem, toolOverviewMenuItem, toolComplexMenuItem, toolFullMenuItem,
                 toolStripMenuItem24, toolStripMenuItem25, toolStripMenuItem26, toolStripMenuItem27);
         }
@@ -482,7 +482,7 @@ namespace Digital_Notes_Manager
             var allModes = new[]
             {
                 titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem,
-                toolStripMenuItem31, toolStripMenuItem32, toolStripMenuItem33, toolStripMenuItem34
+                titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem
             };
 
             foreach (var i in allModes) i.Checked = false;

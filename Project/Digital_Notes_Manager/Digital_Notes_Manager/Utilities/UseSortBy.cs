@@ -76,49 +76,55 @@ namespace Digital_Notes_Manager.Utilities
                 return true;
             }
         }
+        public static int CurrentViewMode { get; set; } = 1;
+ 
 
-
-
-        public static List<Note>? SortBy(object obj, SortByThatItems? item)
+        public static List<Note>? SortBy(object obj, SortByThatItems? item)//,out List<Note> query)
         {
-            if (item == null)
-                return null;
+            //MessageBox.Show("In SortBy");
+
+            //if (item == null)
+            //    return null;
 
             var context = obj as DigitalNotesManagerSystemDBContext;
+                //MessageBox.Show("is Null context.");
             if (context == null)
+            {
                 return null;
+            }
 
             bool isAsc = IsAsc(); 
 
-            IQueryable<Note> query = context.Notes.Include(n => n.Category);
+            List<Note> query = context.Notes.Include(n => n.Category).ToList();
 
             switch (item)
             {
                 case SortByThatItems.Title:
-                    query = isAsc ? query.OrderBy(n => n.Title)
-                                  : query.OrderByDescending(n => n.Title);
+                    query = isAsc ? query.OrderBy(n => n.Title).ToList()
+                                  : query.OrderByDescending(n => n.Title).ToList();
                     break;
 
                 case SortByThatItems.Category:
-                    query = isAsc ? query.OrderBy(n => n.Category != null ? n.Category.Name : "")
-                                  : query.OrderByDescending(n => n.Category != null ? n.Category.Name : "");
+                    query = isAsc ? query.OrderBy(n => n.Category != null ? n.Category.Name : "").ToList()
+                                  : query.OrderByDescending(n => n.Category != null ? n.Category.Name : "").ToList();
                     break;
 
                 case SortByThatItems.Date:
-                    query = isAsc ? query.OrderBy(n => n.CreatedDate)
-                                  : query.OrderByDescending(n => n.CreatedDate);
+                    query = isAsc ? query.OrderBy(n => n.CreatedDate).ToList()
+                                  : query.OrderByDescending(n => n.CreatedDate).ToList();
                     break;
 
                 case SortByThatItems.Contented:
-                    query = isAsc ? query.OrderBy(n => n.ContentRtf.Length)
-                                  : query.OrderByDescending(n => n.ContentRtf.Length);
+                    query = isAsc ? query.OrderBy(n => n.ContentRtf.Length).ToList()
+                                  : query.OrderByDescending(n => n.ContentRtf.Length).ToList();
                     break;
 
                 default:
-                    return null;
+                    query = query.OrderBy(n => n.Title).ToList();
+                    break ;
             }
 
-            return query.ToList();
+            return query;
         }
 
 

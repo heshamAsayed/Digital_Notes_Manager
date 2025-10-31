@@ -31,7 +31,7 @@ namespace Digital_Notes_Manager.MyControllers
         public enum DisplayLayout
         {
             List = 0,
-            Grid =1
+            Grid = 1
         }
 
         public ViewMode CurrentViewMode
@@ -84,6 +84,9 @@ namespace Digital_Notes_Manager.MyControllers
         private void SetupUI()
         {
             this.Dock = DockStyle.Fill;
+
+            // Handle resize to update note widths
+            this.Resize += (s, e) => RefreshDisplay(currentViewMode, currentLayout);
         }
 
         public void AddNote(int id, string title, string category, string content, DateTime createdDate, DateTime? modifiedDate = null)
@@ -99,9 +102,22 @@ namespace Digital_Notes_Manager.MyControllers
             });
         }
 
-        public void SetNotes(List<NoteItem> notesList)
+        //public void AddNotes(List<NoteItem> notesList)
+        //{
+        //    if (notesList == null || notesList.Count == 0)
+        //        return;
+
+        //    foreach (var note in notesList)
+        //    {
+        //        notes.Add(note);
+        //    }
+        //}
+
+
+        public void SetNotes(List<NotesDisplayControl.NoteItem> notesList)
         {
-            notes = notesList;
+            notes = notesList ?? new List<NoteItem>();
+            //AddNotes(notes);
         }
 
         public void RefreshDisplay(ViewMode mode, DisplayLayout layout)
@@ -154,7 +170,9 @@ namespace Digital_Notes_Manager.MyControllers
             }
             else
             {
-                panel.Width = flowLayoutPanel.Width - 50;
+                // Calculate available width considering scrollbar and padding
+                int availableWidth = flowLayoutPanel.ClientSize.Width - flowLayoutPanel.Padding.Horizontal - 20;
+                panel.Width = Math.Max(250, availableWidth); // Minimum width of 250
                 panel.AutoSize = false;
                 panel.Height = GetHeightForMode(mode);
             }
