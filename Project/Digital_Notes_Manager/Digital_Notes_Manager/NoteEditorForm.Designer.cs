@@ -66,7 +66,7 @@ namespace Digital_Notes_Manager
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(640, 10);
+            btnClose.Location = new Point(602, 10);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(30, 30);
             btnClose.TabIndex = 1;
@@ -85,7 +85,7 @@ namespace Digital_Notes_Manager
             btnMinimize.FlatStyle = FlatStyle.Flat;
             btnMinimize.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             btnMinimize.ForeColor = Color.White;
-            btnMinimize.Location = new Point(604, 10);
+            btnMinimize.Location = new Point(566, 10);
             btnMinimize.Name = "btnMinimize";
             btnMinimize.Size = new Size(30, 30);
             btnMinimize.TabIndex = 2;
@@ -258,7 +258,7 @@ namespace Digital_Notes_Manager
             btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnSave.ForeColor = Color.White;
-            btnSave.Location = new Point(540, 12);
+            btnSave.Location = new Point(502, 12);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(120, 35);
             btnSave.TabIndex = 3;
@@ -277,7 +277,7 @@ namespace Digital_Notes_Manager
             btnAddCategory.FlatStyle = FlatStyle.Flat;
             btnAddCategory.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnAddCategory.ForeColor = Color.White;
-            btnAddCategory.Location = new Point(452, 110);
+            btnAddCategory.Location = new Point(414, 110);
             btnAddCategory.Name = "btnAddCategory";
             btnAddCategory.Size = new Size(30, 20);
             btnAddCategory.TabIndex = 3;
@@ -297,7 +297,7 @@ namespace Digital_Notes_Manager
             pnlHeader.Dock = DockStyle.Top;
             pnlHeader.Location = new Point(0, 0);
             pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(680, 50);
+            pnlHeader.Size = new Size(642, 50);
             pnlHeader.TabIndex = 0;
             pnlHeader.Paint += pnlHeader_Paint;
             // 
@@ -325,7 +325,7 @@ namespace Digital_Notes_Manager
             pnlFormatting.Location = new Point(20, 195);
             pnlFormatting.Name = "pnlFormatting";
             pnlFormatting.Padding = new Padding(5);
-            pnlFormatting.Size = new Size(641, 45);
+            pnlFormatting.Size = new Size(603, 45);
             pnlFormatting.TabIndex = 10;
             // 
             // pnlActions
@@ -338,7 +338,7 @@ namespace Digital_Notes_Manager
             pnlActions.Controls.Add(btnSave);
             pnlActions.Location = new Point(0, 460);
             pnlActions.Name = "pnlActions";
-            pnlActions.Size = new Size(680, 60);
+            pnlActions.Size = new Size(642, 60);
             pnlActions.TabIndex = 13;
             // 
             // separatorTitle
@@ -419,7 +419,7 @@ namespace Digital_Notes_Manager
             txtNoteTitle.Location = new Point(100, 62);
             txtNoteTitle.Name = "txtNoteTitle";
             txtNoteTitle.RightToLeft = RightToLeft.No;
-            txtNoteTitle.Size = new Size(561, 25);
+            txtNoteTitle.Size = new Size(523, 25);
             txtNoteTitle.TabIndex = 2;
             // 
             // txtNewCategory
@@ -432,8 +432,9 @@ namespace Digital_Notes_Manager
             txtNewCategory.Location = new Point(323, 107);
             txtNewCategory.Name = "txtNewCategory";
             txtNewCategory.RightToLeft = RightToLeft.No;
-            txtNewCategory.Size = new Size(123, 25);
+            txtNewCategory.Size = new Size(85, 25);
             txtNewCategory.TabIndex = 2;
+            txtNewCategory.TextChanged += txtNewCategory_TextChanged;
             // 
             // rtbContent
             // 
@@ -446,7 +447,7 @@ namespace Digital_Notes_Manager
             rtbContent.Name = "rtbContent";
             rtbContent.RightToLeft = RightToLeft.No;
             rtbContent.ScrollBars = RichTextBoxScrollBars.Vertical;
-            rtbContent.Size = new Size(641, 180);
+            rtbContent.Size = new Size(603, 180);
             rtbContent.TabIndex = 12;
             rtbContent.Text = "";
             // 
@@ -483,7 +484,7 @@ namespace Digital_Notes_Manager
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(44, 62, 80);
-            ClientSize = new Size(680, 520);
+            ClientSize = new Size(642, 520);
             Controls.Add(pnlActions);
             Controls.Add(rtbContent);
             Controls.Add(lblContent);

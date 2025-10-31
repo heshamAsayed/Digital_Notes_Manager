@@ -854,9 +854,10 @@ namespace Digital_Notes_Manager
         // Determines target width and starts sidebar animation
         private void ToggleSidebar(object sender, EventArgs e)
         {
-            SetSidebarTargetWidth(sender as Button);
 
             TimerToggleSidebar.Stop();  // تأكد من إيقاف أي حركة سابقة
+            SetSidebarTargetWidth(sender as Button);
+            TimerToggleSidebar.Start(); // ابدأ الحركة
 
             // إجبار إعادة الرسم فورًا
             tableLayoutPanel1.PerformLayout();
@@ -868,17 +869,16 @@ namespace Digital_Notes_Manager
         // ==========================================================================
         private void SetSidebarTargetWidth(Button btn)
         {
-            TimerToggleSidebar.Start(); // ابدأ الحركة
             if (btn != null && btn.Tag != null && btn.Tag.ToString() == "Collapse")
             {
-                SidebarTargetWidth = 90;
                 sidebarPanel.Dock = DockStyle.Left;
+                SidebarTargetWidth = 90;
                 btn.Tag = "Expand";
             }
             else
             {
-                SidebarTargetWidth = 180;
-                sidebarPanel.Dock = DockStyle.Fill;
+             sidebarPanel.Dock = DockStyle.Fill;
+                SidebarTargetWidth = 200;
                 btn.Tag = "Collapse";
             }
             sidebarPanel.Width = SidebarTargetWidth;
@@ -889,7 +889,7 @@ namespace Digital_Notes_Manager
         // ==========================================================================
         private void TimerToggleSidebar_Tick(object sender, EventArgs e)
         {
-            MessageBox.Show("Tick! Current Column Width: " + tableLayoutPanel1.ColumnStyles[0].Width); // Debug: راقب الحركة
+            //MessageBox.Show("Tick! Current Column Width: " + tableLayoutPanel1.ColumnStyles[0].Width); // Debug: راقب الحركة
             AnimateSidebarWidth();
             AdjustSidebarButtons();
         }
@@ -904,7 +904,8 @@ namespace Digital_Notes_Manager
 
             if (Math.Abs(current - SidebarTargetWidth) <= step)
             {
-                tableLayoutPanel1.ColumnStyles[0].Width = SidebarTargetWidth;
+                //tableLayoutPanel1.ColumnStyles[0].Width = SidebarTargetWidth;
+                sidebarPanel.Width = SidebarTargetWidth;
                 TimerToggleSidebar.Stop();
                 AdjustSidebarButtons(); // تحديث الأزرار بعد الانتهاء
                 return;
@@ -912,17 +913,17 @@ namespace Digital_Notes_Manager
 
             if (current < SidebarTargetWidth)
                 tableLayoutPanel1.ColumnStyles[0].Width += step;
+                //sidebarPanel.Width += step;
             else
                 tableLayoutPanel1.ColumnStyles[0].Width -= step;
+                //sidebarPanel.Width -= step;
 
             tableLayoutPanel1.PerformLayout();
         }
         // ==========================================================================
         // Adjust buttons inside sidebar based on collapsed state
         // ==========================================================================
-        // ==========================================================================
-        // Adjust buttons inside sidebar based on collapsed state
-        // ==========================================================================
+
         private void AdjustSidebarButtons()
         {
             bool isCollapsed = sidebarPanel.Width <= SidebarCollapsedWidth;
@@ -942,7 +943,7 @@ namespace Digital_Notes_Manager
             // 🆕 تغيير نص زر Toggle نفسه ليظهر سهم أو شيء
             if (btnSidebarToggle != null)
             {
-                btnSidebarToggle.Text = isCollapsed ? "☰" : "⮜"; // أو أي أيقونة تفضلها
+                btnSidebarToggle.Text = btnSidebarToggle.Tag == "Collapse" ? "☰" : "⮜"; // أو أي أيقونة تفضلها
             }
         }
 
@@ -955,7 +956,7 @@ namespace Digital_Notes_Manager
             {
                 "btnNotes" => "📝 MyNotes",
                 "btnCategories" => "📁 Categories",
-                "btnTasks" => "📅 Tasks",
+                "btnTasks" => "📅  Tasks",
                 "btnSearch" => "🔍 Search",
                 "btnSettings" => "⚙️ Settings",
                 "btnLogout" => "🚪 Logout",
@@ -973,12 +974,12 @@ namespace Digital_Notes_Manager
         {
             return btnName switch
             {
-                "btnNotes" => "📝",
-                "btnCategories" => "📁",
-                "btnTasks" => "📅",
-                "btnSearch" => "🔍",
-                "btnSettings" => "⚙️",
-                "btnLogout" => "🚪",
+                "btnNotes" => "📝 ",
+                "btnCategories" => "📁 ",
+                "btnTasks" => "📅 ",
+                "btnSearch" => "🔍 ",
+                "btnSettings" => "⚙️ ",
+                "btnLogout" => "🚪 ",
                 _ => ""
             };
         }
@@ -1105,13 +1106,35 @@ namespace Digital_Notes_Manager
         }
 
 
+        //private void UpdateNotesCountLabel()
+        //{
+        //    int count = noteControl?.GetNotes()?.Count ?? 0;
+        //    lblNotesCount.Text = $"Number of Notes: {count}";
+
+        //    // إعادة وضع الـ Label داخل sortInfoBar لتجنب الخروج عن الحدود
+        //    if (sortInfoBar != null)
+        //    {
+        //        lblNotesCount.Location = new Point(
+        //            sortInfoBar.Width - lblNotesCount.Width - 12,
+        //            (sortInfoBar.Height - lblNotesCount.Height) / 2);
+        //    }
+        //}
+
         private void UpdateNotesCountLabel()
         {
-            int count = noteControl?.GetNotes()?.Count ?? 0;
-            lblNotesCount.Text = $"Number of Notes: {count}";
+            // 1️⃣ ابحث عن أول NotesDisplayControl موجود في mainContentPanel
+            var activeNoteControl = mainContentPanel.Controls
+                .OfType<NotesDisplayControl>()
+                .FirstOrDefault();
 
-            // إعادة وضع الـ Label داخل sortInfoBar لتجنب الخروج عن الحدود
-            if (sortInfoBar != null)
+            // 2️⃣ احسب عدد الملاحظات المعروضة حاليًا فقط
+            int visibleNotesCount = activeNoteControl?.GetNotes()?.Count ?? 0;
+
+            // 3️⃣ حدّث النص
+            lblNotesCount.Text = $"Number of Notes: {visibleNotesCount}";
+
+            // 4️⃣ إعادة وضع الـ Label داخل sortInfoBar (محاذاة لليمين)
+            if (sortInfoBar != null && lblNotesCount.Parent == sortInfoBar)
             {
                 lblNotesCount.Location = new Point(
                     sortInfoBar.Width - lblNotesCount.Width - 12,
@@ -1239,6 +1262,7 @@ namespace Digital_Notes_Manager
         {
             LoadCategories();
             UpdateSidebarButtonColors(btnCategories);
+            UpdateNotesCountLabel();              // سنضيفه لاحقًا
         }
 
         // =============================================================
@@ -1320,6 +1344,11 @@ namespace Digital_Notes_Manager
             }
         }
 
+        public void BtnAddCategory_ClickProperty(object sender, EventArgs e)
+        {
+            BtnAddCategory_Click(sender, e);
+
+        }
         // =============================================================
         // Creates an input dialog form for category name.
         // =============================================================
@@ -1549,9 +1578,9 @@ namespace Digital_Notes_Manager
         // =============================================================
         private void ConfigureNoteEditor(NoteEditorForm editor)
         {
-            editor.StartPosition = FormStartPosition.CenterScreen;
-            editor.FormBorderStyle = FormBorderStyle.Sizable;
-            editor.WindowState = FormWindowState.Normal;
+            //editor.StartPosition = FormStartPosition.CenterScreen;
+            //editor.FormBorderStyle = FormBorderStyle.Sizable;
+            //editor.WindowState = FormWindowState.Normal;
         }
 
         // =============================================================

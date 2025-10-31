@@ -245,7 +245,7 @@
             // tableLayoutPanel1
             // 
             tableLayoutPanel1.ColumnCount = 2;
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200F));
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tableLayoutPanel1.Controls.Add(mainContentPanel, 1, 0);
             tableLayoutPanel1.Controls.Add(sidebarPanel, 0, 0);
@@ -254,7 +254,6 @@
             tableLayoutPanel1.Name = "tableLayoutPanel1";
             tableLayoutPanel1.RowCount = 1;
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
             tableLayoutPanel1.Size = new Size(800, 367);
             tableLayoutPanel1.TabIndex = 0;
             // 
@@ -263,9 +262,9 @@
             mainContentPanel.BackColor = Color.FromArgb(248, 249, 250);
             mainContentPanel.Controls.Add(sortInfoBar);
             mainContentPanel.Dock = DockStyle.Fill;
-            mainContentPanel.Location = new Point(183, 3);
+            mainContentPanel.Location = new Point(203, 3);
             mainContentPanel.Name = "mainContentPanel";
-            mainContentPanel.Size = new Size(614, 361);
+            mainContentPanel.Size = new Size(594, 361);
             mainContentPanel.TabIndex = 2;
             // 
             // sortInfoBar
@@ -278,7 +277,7 @@
             sortInfoBar.Margin = new Padding(0);
             sortInfoBar.Name = "sortInfoBar";
             sortInfoBar.Padding = new Padding(15, 5, 15, 5);
-            sortInfoBar.Size = new Size(614, 30);
+            sortInfoBar.Size = new Size(594, 30);
             sortInfoBar.TabIndex = 4;
             // 
             // lblNotesCount
@@ -287,7 +286,7 @@
             lblNotesCount.Dock = DockStyle.Right;
             lblNotesCount.Font = new Font("Segoe UI", 9F);
             lblNotesCount.ForeColor = Color.FromArgb(60, 60, 60);
-            lblNotesCount.Location = new Point(488, 5);
+            lblNotesCount.Location = new Point(468, 5);
             lblNotesCount.Name = "lblNotesCount";
             lblNotesCount.Padding = new Padding(0, 5, 0, 0);
             lblNotesCount.Size = new Size(111, 20);
@@ -309,6 +308,7 @@
             // 
             // sidebarPanel
             // 
+            sidebarPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             sidebarPanel.BackColor = Color.FromArgb(28, 28, 32);
             sidebarPanel.Controls.Add(btnLogout);
             sidebarPanel.Controls.Add(btnSettings);
@@ -317,12 +317,11 @@
             sidebarPanel.Controls.Add(btnCategories);
             sidebarPanel.Controls.Add(btnNotes);
             sidebarPanel.Controls.Add(panelBtnToggle);
-            sidebarPanel.Dock = DockStyle.Fill;
             sidebarPanel.Location = new Point(0, 0);
             sidebarPanel.Margin = new Padding(0);
             sidebarPanel.Name = "sidebarPanel";
             sidebarPanel.Padding = new Padding(0, 10, 0, 0);
-            sidebarPanel.Size = new Size(180, 367);
+            sidebarPanel.Size = new Size(200, 367);
             sidebarPanel.TabIndex = 1;
             // 
             // btnLogout
@@ -337,7 +336,7 @@
             btnLogout.Margin = new Padding(0);
             btnLogout.Name = "btnLogout";
             btnLogout.Padding = new Padding(18, 0, 0, 0);
-            btnLogout.Size = new Size(180, 36);
+            btnLogout.Size = new Size(200, 36);
             btnLogout.TabIndex = 0;
             btnLogout.Text = "🚪 Logout";
             btnLogout.TextAlign = ContentAlignment.MiddleLeft;
@@ -356,7 +355,7 @@
             btnSettings.Margin = new Padding(0);
             btnSettings.Name = "btnSettings";
             btnSettings.Padding = new Padding(18, 0, 0, 0);
-            btnSettings.Size = new Size(180, 36);
+            btnSettings.Size = new Size(200, 36);
             btnSettings.TabIndex = 1;
             btnSettings.Text = "⚙️ Settings";
             btnSettings.TextAlign = ContentAlignment.MiddleLeft;
@@ -374,7 +373,7 @@
             btnSearch.Margin = new Padding(0);
             btnSearch.Name = "btnSearch";
             btnSearch.Padding = new Padding(18, 0, 0, 0);
-            btnSearch.Size = new Size(180, 36);
+            btnSearch.Size = new Size(200, 36);
             btnSearch.TabIndex = 2;
             btnSearch.Text = "🔍 Search";
             btnSearch.TextAlign = ContentAlignment.MiddleLeft;
@@ -392,7 +391,7 @@
             btnTasks.Margin = new Padding(0);
             btnTasks.Name = "btnTasks";
             btnTasks.Padding = new Padding(18, 0, 0, 0);
-            btnTasks.Size = new Size(180, 36);
+            btnTasks.Size = new Size(200, 36);
             btnTasks.TabIndex = 3;
             btnTasks.Text = "📅 Tasks";
             btnTasks.TextAlign = ContentAlignment.MiddleLeft;
@@ -410,7 +409,7 @@
             btnCategories.Margin = new Padding(0);
             btnCategories.Name = "btnCategories";
             btnCategories.Padding = new Padding(18, 0, 0, 0);
-            btnCategories.Size = new Size(180, 36);
+            btnCategories.Size = new Size(200, 36);
             btnCategories.TabIndex = 4;
             btnCategories.Text = "📁 Categories";
             btnCategories.TextAlign = ContentAlignment.MiddleLeft;
@@ -429,7 +428,7 @@
             btnNotes.Margin = new Padding(0);
             btnNotes.Name = "btnNotes";
             btnNotes.Padding = new Padding(18, 0, 0, 0);
-            btnNotes.Size = new Size(180, 36);
+            btnNotes.Size = new Size(200, 36);
             btnNotes.TabIndex = 5;
             btnNotes.Text = "📝 MyNotes";
             btnNotes.TextAlign = ContentAlignment.MiddleLeft;
@@ -443,14 +442,14 @@
             panelBtnToggle.Dock = DockStyle.Top;
             panelBtnToggle.Location = new Point(0, 10);
             panelBtnToggle.Name = "panelBtnToggle";
-            panelBtnToggle.Size = new Size(180, 52);
+            panelBtnToggle.Size = new Size(200, 52);
             panelBtnToggle.TabIndex = 7;
             // 
             // btnSidebarToggle
             // 
             btnSidebarToggle.BackColor = Color.FromArgb(38, 38, 42);
             btnSidebarToggle.Cursor = Cursors.Hand;
-            btnSidebarToggle.Dock = DockStyle.Fill;
+            btnSidebarToggle.Dock = DockStyle.Top;
             btnSidebarToggle.FlatAppearance.BorderSize = 0;
             btnSidebarToggle.FlatAppearance.MouseOverBackColor = Color.FromArgb(45, 45, 50);
             btnSidebarToggle.FlatStyle = FlatStyle.Flat;
@@ -460,7 +459,7 @@
             btnSidebarToggle.Margin = new Padding(0);
             btnSidebarToggle.Name = "btnSidebarToggle";
             btnSidebarToggle.RightToLeft = RightToLeft.Yes;
-            btnSidebarToggle.Size = new Size(180, 52);
+            btnSidebarToggle.Size = new Size(200, 52);
             btnSidebarToggle.TabIndex = 6;
             btnSidebarToggle.Tag = "Collapse";
             btnSidebarToggle.Text = "☰";

@@ -1,4 +1,7 @@
 ﻿using Digital_Notes_Manager.Models;
+using Digital_Notes_Manager.Utilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic.ApplicationServices;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -8,7 +11,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.EntityFrameworkCore;
 
 namespace Digital_Notes_Manager
 {
@@ -30,6 +32,7 @@ namespace Digital_Notes_Manager
             UpdateFormTextToEnglish();
             InitializeFormatButtons();
             InitializeCategoryControls();
+            currentUserId = userId;
         }
 
         // Constructor for editing existing note
@@ -225,11 +228,14 @@ namespace Digital_Notes_Manager
 
         private void btnClose_Click(object sender, EventArgs e)
         {
-            if (MessageBox.Show("Are you sure you want to close without saving?", "Confirm",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if(rtbContent.Text != null && rtbContent.Text !="")
             {
-                this.Close();
+
+                if (MessageBox.Show("Are you sure you want to close without saving?", "Confirm",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No)
+                    return;
             }
+                this.Close();
         }
 
         private void btnMoreFormatting_Click(object sender, EventArgs e)
@@ -312,39 +318,49 @@ namespace Digital_Notes_Manager
         private void btnAddCategory_Click(object sender, EventArgs e)
         {
             AddNewCategory();
+            //MainForm_Dashboard obj = new MainForm_Dashboard();
+            //obj.BtnAddCategory_ClickProperty(sender, e);
         }
 
         private void AddNewCategory()
         {
+            // 1. تأكد من أن النص مش فاضي
             if (string.IsNullOrWhiteSpace(txtNewCategory.Text))
                 return;
 
+            string newCategoryName = txtNewCategory.Text.Trim();
+
             try
             {
-                string newCategoryName = txtNewCategory.Text.Trim();
-
-                // Check if category already exists
+                // 2. تحقق إذا كان الاسم موجود بالفعل في الـ ComboBox
                 if (categorySelector.Items.Contains(newCategoryName))
                 {
-                    MessageBox.Show("This category already exists.", "Information",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    // موجود → بس نختاره
+                    categorySelector.SelectedItem = newCategoryName;
+                    Notifications.Notify($"Category \"{newCategoryName}\" is already selected.", this, NotificationType.Info);
+                }
+                else
+                {
+                    // مش موجود → نضيفه في الداتابيز
+                    var newCategory = new Category
+                    {
+                        Name = newCategoryName,
+                        UserId = currentUserId  // ربط الفئة بالمستخدم الحالي
+                    };
+
+                    context.Categories.Add(newCategory);
+                    context.SaveChanges();
+
+                    // نضيفه في الـ ComboBox ونختاره
+                    categorySelector.Items.Add(newCategoryName);
+                    categorySelector.SelectedItem = newCategoryName;
+
+                    // إشعار نجاح الإضافة
+                    Notifications.Notify($"Category \"{newCategoryName}\" added successfully!", this, NotificationType.Success);
                 }
 
-                // Add to database
-                var newCategory = new Category { Name = newCategoryName };
-                context.Categories.Add(newCategory);
-                context.SaveChanges();
-
-                // Add to combo box and select it
-                categorySelector.Items.Add(newCategoryName);
-                categorySelector.SelectedItem = newCategoryName;
-
-                // Clear the textbox
+                // 3. ننظف الـ TextBox في النهاية
                 txtNewCategory.Clear();
-
-                MessageBox.Show("Category added successfully!", "Success",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -356,6 +372,72 @@ namespace Digital_Notes_Manager
         private void categorySelector_SelectedIndexChanged(object sender, EventArgs e)
         {
 
+        }
+
+        private void txtNewCategory_TextChanged(object sender, EventArgs e)
+        {
+            string filterText = txtNewCategory.Text.Trim();
+
+            // إذا فاضي → اعرض كل الفئات
+            if (string.IsNullOrEmpty(filterText))
+            {
+                LoadAllCategoriesIntoSelector();
+                return;
+            }
+
+            try
+            {
+                // استخدم EF.Functions.Like للبحث (يدعم SQL Server)
+                var matchingCategories = context.Categories
+                    .Where(c => c.UserId == currentUserId &&
+                                EF.Functions.Like(c.Name, $"%{filterText}%"))
+                    .OrderBy(c => c.Name)
+                    .Select(c => c.Name)
+                    .ToList();
+
+                // امسح الـ ComboBox وأضف النتايج
+                categorySelector.Items.Clear();
+                foreach (string name in matchingCategories)
+                {
+                    categorySelector.Items.Add(name);
+                }
+
+                // اختار أول نتيجة (اختياري)
+                if (categorySelector.Items.Count > 0)
+                {
+                    categorySelector.SelectedIndex = 0;
+                }
+
+                // افتح القايمة تلقائيًا
+                categorySelector.DroppedDown = true;
+
+                // احفظ المؤشر في النهاية
+                txtNewCategory.SelectionStart = txtNewCategory.Text.Length;
+            }
+            catch (Exception ex)
+            {
+                // لو في مشكلة في الـ DB، نعمل fallback للـ Client Evaluation
+                LoadAllCategoriesIntoSelector(); // أو نعرض رسالة خطأ
+            }
+        }
+        private void LoadAllCategoriesIntoSelector()
+        {
+            var allCategories = context.Categories
+                .Where(c => c.UserId == currentUserId)
+                .OrderBy(c => c.Name)
+                .Select(c => c.Name)
+                .ToList();
+
+            categorySelector.Items.Clear();
+            foreach (string name in allCategories)
+            {
+                categorySelector.Items.Add(name);
+            }
+
+            if (categorySelector.Items.Count > 0)
+            {
+                categorySelector.SelectedIndex = 0;
+            }
         }
     }
 }
