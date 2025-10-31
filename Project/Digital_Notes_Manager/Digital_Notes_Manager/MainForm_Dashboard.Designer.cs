@@ -90,11 +90,6 @@
             customizeToolStripMenuItem = new ToolStripMenuItem();
             optionsToolStripMenuItem = new ToolStripMenuItem();
             windowMenu = new ToolStripMenuItem();
-            viewMenuItem = new ToolStripMenuItem();
-            titleOnlyMenuItem = new ToolStripMenuItem();
-            overviewMenuItem = new ToolStripMenuItem();
-            complexMenuItem = new ToolStripMenuItem();
-            fullMenuItem = new ToolStripMenuItem();
             toolStripSeparator2 = new ToolStripSeparator();
             sortByMenuItem = new ToolStripMenuItem();
             sortByTitleMenuItem = new ToolStripMenuItem();
@@ -111,6 +106,11 @@
             sizeDescMenuItem = new ToolStripMenuItem();
             listViewMenuItem = new ToolStripMenuItem();
             gridViewMenuItem = new ToolStripMenuItem();
+            viewMenuItem = new ToolStripMenuItem();
+            titleOnlyMenuItem = new ToolStripMenuItem();
+            overviewMenuItem = new ToolStripMenuItem();
+            complexMenuItem = new ToolStripMenuItem();
+            fullMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             contentsToolStripMenuItem = new ToolStripMenuItem();
             indexToolStripMenuItem = new ToolStripMenuItem();
@@ -245,8 +245,8 @@
             // tableLayoutPanel1
             // 
             tableLayoutPanel1.ColumnCount = 2;
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 80F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tableLayoutPanel1.Controls.Add(mainContentPanel, 1, 0);
             tableLayoutPanel1.Controls.Add(sidebarPanel, 0, 0);
             tableLayoutPanel1.Dock = DockStyle.Fill;
@@ -263,9 +263,9 @@
             mainContentPanel.BackColor = Color.FromArgb(248, 249, 250);
             mainContentPanel.Controls.Add(sortInfoBar);
             mainContentPanel.Dock = DockStyle.Fill;
-            mainContentPanel.Location = new Point(163, 3);
+            mainContentPanel.Location = new Point(183, 3);
             mainContentPanel.Name = "mainContentPanel";
-            mainContentPanel.Size = new Size(634, 361);
+            mainContentPanel.Size = new Size(614, 361);
             mainContentPanel.TabIndex = 2;
             // 
             // sortInfoBar
@@ -278,7 +278,7 @@
             sortInfoBar.Margin = new Padding(0);
             sortInfoBar.Name = "sortInfoBar";
             sortInfoBar.Padding = new Padding(15, 5, 15, 5);
-            sortInfoBar.Size = new Size(634, 30);
+            sortInfoBar.Size = new Size(614, 30);
             sortInfoBar.TabIndex = 4;
             // 
             // lblNotesCount
@@ -287,7 +287,7 @@
             lblNotesCount.Dock = DockStyle.Right;
             lblNotesCount.Font = new Font("Segoe UI", 9F);
             lblNotesCount.ForeColor = Color.FromArgb(60, 60, 60);
-            lblNotesCount.Location = new Point(508, 5);
+            lblNotesCount.Location = new Point(488, 5);
             lblNotesCount.Name = "lblNotesCount";
             lblNotesCount.Padding = new Padding(0, 5, 0, 0);
             lblNotesCount.Size = new Size(111, 20);
@@ -317,12 +317,12 @@
             sidebarPanel.Controls.Add(btnCategories);
             sidebarPanel.Controls.Add(btnNotes);
             sidebarPanel.Controls.Add(panelBtnToggle);
-            sidebarPanel.Dock = DockStyle.Left;
+            sidebarPanel.Dock = DockStyle.Fill;
             sidebarPanel.Location = new Point(0, 0);
             sidebarPanel.Margin = new Padding(0);
             sidebarPanel.Name = "sidebarPanel";
             sidebarPanel.Padding = new Padding(0, 10, 0, 0);
-            sidebarPanel.Size = new Size(160, 367);
+            sidebarPanel.Size = new Size(180, 367);
             sidebarPanel.TabIndex = 1;
             // 
             // btnLogout
@@ -337,7 +337,7 @@
             btnLogout.Margin = new Padding(0);
             btnLogout.Name = "btnLogout";
             btnLogout.Padding = new Padding(18, 0, 0, 0);
-            btnLogout.Size = new Size(160, 36);
+            btnLogout.Size = new Size(180, 36);
             btnLogout.TabIndex = 0;
             btnLogout.Text = "🚪 Logout";
             btnLogout.TextAlign = ContentAlignment.MiddleLeft;
@@ -356,7 +356,7 @@
             btnSettings.Margin = new Padding(0);
             btnSettings.Name = "btnSettings";
             btnSettings.Padding = new Padding(18, 0, 0, 0);
-            btnSettings.Size = new Size(160, 36);
+            btnSettings.Size = new Size(180, 36);
             btnSettings.TabIndex = 1;
             btnSettings.Text = "⚙️ Settings";
             btnSettings.TextAlign = ContentAlignment.MiddleLeft;
@@ -374,7 +374,7 @@
             btnSearch.Margin = new Padding(0);
             btnSearch.Name = "btnSearch";
             btnSearch.Padding = new Padding(18, 0, 0, 0);
-            btnSearch.Size = new Size(160, 36);
+            btnSearch.Size = new Size(180, 36);
             btnSearch.TabIndex = 2;
             btnSearch.Text = "🔍 Search";
             btnSearch.TextAlign = ContentAlignment.MiddleLeft;
@@ -392,7 +392,7 @@
             btnTasks.Margin = new Padding(0);
             btnTasks.Name = "btnTasks";
             btnTasks.Padding = new Padding(18, 0, 0, 0);
-            btnTasks.Size = new Size(160, 36);
+            btnTasks.Size = new Size(180, 36);
             btnTasks.TabIndex = 3;
             btnTasks.Text = "📅 Tasks";
             btnTasks.TextAlign = ContentAlignment.MiddleLeft;
@@ -410,7 +410,7 @@
             btnCategories.Margin = new Padding(0);
             btnCategories.Name = "btnCategories";
             btnCategories.Padding = new Padding(18, 0, 0, 0);
-            btnCategories.Size = new Size(160, 36);
+            btnCategories.Size = new Size(180, 36);
             btnCategories.TabIndex = 4;
             btnCategories.Text = "📁 Categories";
             btnCategories.TextAlign = ContentAlignment.MiddleLeft;
@@ -429,7 +429,7 @@
             btnNotes.Margin = new Padding(0);
             btnNotes.Name = "btnNotes";
             btnNotes.Padding = new Padding(18, 0, 0, 0);
-            btnNotes.Size = new Size(160, 36);
+            btnNotes.Size = new Size(180, 36);
             btnNotes.TabIndex = 5;
             btnNotes.Text = "📝 MyNotes";
             btnNotes.TextAlign = ContentAlignment.MiddleLeft;
@@ -443,7 +443,7 @@
             panelBtnToggle.Dock = DockStyle.Top;
             panelBtnToggle.Location = new Point(0, 10);
             panelBtnToggle.Name = "panelBtnToggle";
-            panelBtnToggle.Size = new Size(160, 52);
+            panelBtnToggle.Size = new Size(180, 52);
             panelBtnToggle.TabIndex = 7;
             // 
             // btnSidebarToggle
@@ -460,9 +460,10 @@
             btnSidebarToggle.Margin = new Padding(0);
             btnSidebarToggle.Name = "btnSidebarToggle";
             btnSidebarToggle.RightToLeft = RightToLeft.Yes;
-            btnSidebarToggle.Size = new Size(160, 52);
+            btnSidebarToggle.Size = new Size(180, 52);
             btnSidebarToggle.TabIndex = 6;
-            btnSidebarToggle.Text = "≡";
+            btnSidebarToggle.Tag = "Collapse";
+            btnSidebarToggle.Text = "☰";
             btnSidebarToggle.UseVisualStyleBackColor = false;
             btnSidebarToggle.Click += ToggleSidebar;
             // 
@@ -825,55 +826,6 @@
             windowMenu.Size = new Size(63, 20);
             windowMenu.Text = "Window";
             // 
-            // viewMenuItem
-            // 
-            viewMenuItem.DropDownItems.AddRange(new ToolStripItem[] { titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem });
-            viewMenuItem.Name = "viewMenuItem";
-            viewMenuItem.Size = new Size(180, 22);
-            viewMenuItem.Text = "View ►";
-            // 
-            // titleOnlyMenuItem
-            // 
-            titleOnlyMenuItem.CheckOnClick = true;
-            titleOnlyMenuItem.Name = "titleOnlyMenuItem";
-            titleOnlyMenuItem.Size = new Size(180, 22);
-            titleOnlyMenuItem.Tag = "TitleOnly";
-            titleOnlyMenuItem.Text = "Title Only";
-            titleOnlyMenuItem.ToolTipText = "Show Note by Title Only";
-            titleOnlyMenuItem.Click += ViewModeFunc;
-            // 
-            // overviewMenuItem
-            // 
-            overviewMenuItem.Checked = true;
-            overviewMenuItem.CheckOnClick = true;
-            overviewMenuItem.CheckState = CheckState.Checked;
-            overviewMenuItem.Name = "overviewMenuItem";
-            overviewMenuItem.Size = new Size(180, 22);
-            overviewMenuItem.Tag = "OverView";
-            overviewMenuItem.Text = "Overview";
-            overviewMenuItem.ToolTipText = "Show Note by Title + Category";
-            overviewMenuItem.Click += ViewModeFunc;
-            // 
-            // complexMenuItem
-            // 
-            complexMenuItem.CheckOnClick = true;
-            complexMenuItem.Name = "complexMenuItem";
-            complexMenuItem.Size = new Size(180, 22);
-            complexMenuItem.Tag = "Complex";
-            complexMenuItem.Text = "Complex";
-            complexMenuItem.ToolTipText = "Overview + 1 line of Body";
-            complexMenuItem.Click += ViewModeFunc;
-            // 
-            // fullMenuItem
-            // 
-            fullMenuItem.CheckOnClick = true;
-            fullMenuItem.Name = "fullMenuItem";
-            fullMenuItem.Size = new Size(180, 22);
-            fullMenuItem.Tag = "Full";
-            fullMenuItem.Text = "Full";
-            fullMenuItem.ToolTipText = "Title + Category + Body with Formatting";
-            fullMenuItem.Click += ViewModeFunc;
-            // 
             // toolStripSeparator2
             // 
             toolStripSeparator2.Name = "toolStripSeparator2";
@@ -987,6 +939,55 @@
             gridViewMenuItem.Name = "gridViewMenuItem";
             gridViewMenuItem.Size = new Size(124, 22);
             gridViewMenuItem.Text = "Grid View";
+            // 
+            // viewMenuItem
+            // 
+            viewMenuItem.DropDownItems.AddRange(new ToolStripItem[] { titleOnlyMenuItem, overviewMenuItem, complexMenuItem, fullMenuItem });
+            viewMenuItem.Name = "viewMenuItem";
+            viewMenuItem.Size = new Size(124, 22);
+            viewMenuItem.Text = "View ►";
+            // 
+            // titleOnlyMenuItem
+            // 
+            titleOnlyMenuItem.CheckOnClick = true;
+            titleOnlyMenuItem.Name = "titleOnlyMenuItem";
+            titleOnlyMenuItem.Size = new Size(124, 22);
+            titleOnlyMenuItem.Tag = "TitleOnly";
+            titleOnlyMenuItem.Text = "Title Only";
+            titleOnlyMenuItem.ToolTipText = "Show Note by Title Only";
+            titleOnlyMenuItem.Click += ViewModeFunc;
+            // 
+            // overviewMenuItem
+            // 
+            overviewMenuItem.Checked = true;
+            overviewMenuItem.CheckOnClick = true;
+            overviewMenuItem.CheckState = CheckState.Checked;
+            overviewMenuItem.Name = "overviewMenuItem";
+            overviewMenuItem.Size = new Size(124, 22);
+            overviewMenuItem.Tag = "OverView";
+            overviewMenuItem.Text = "Overview";
+            overviewMenuItem.ToolTipText = "Show Note by Title + Category";
+            overviewMenuItem.Click += ViewModeFunc;
+            // 
+            // complexMenuItem
+            // 
+            complexMenuItem.CheckOnClick = true;
+            complexMenuItem.Name = "complexMenuItem";
+            complexMenuItem.Size = new Size(124, 22);
+            complexMenuItem.Tag = "Complex";
+            complexMenuItem.Text = "Complex";
+            complexMenuItem.ToolTipText = "Overview + 1 line of Body";
+            complexMenuItem.Click += ViewModeFunc;
+            // 
+            // fullMenuItem
+            // 
+            fullMenuItem.CheckOnClick = true;
+            fullMenuItem.Name = "fullMenuItem";
+            fullMenuItem.Size = new Size(124, 22);
+            fullMenuItem.Tag = "Full";
+            fullMenuItem.Text = "Full";
+            fullMenuItem.ToolTipText = "Title + Category + Body with Formatting";
+            fullMenuItem.Click += ViewModeFunc;
             // 
             // helpToolStripMenuItem
             // 
@@ -1296,13 +1297,12 @@
             toolSortBy.Size = new Size(69, 24);
             toolSortBy.Text = "Sort By ▼";
             toolSortBy.ToolTipText = "Sort Notes By";
-            //toolSortBy.Click += toolSortBy_Click_1;
             // 
             // toolStripMenuItem35
             // 
             toolStripMenuItem35.CheckOnClick = true;
             toolStripMenuItem35.Name = "toolStripMenuItem35";
-            toolStripMenuItem35.Size = new Size(180, 22);
+            toolStripMenuItem35.Size = new Size(140, 22);
             toolStripMenuItem35.Tag = "Title";
             toolStripMenuItem35.Text = "Title";
             toolStripMenuItem35.Click += SortByFunc;
@@ -1311,7 +1311,7 @@
             // 
             toolStripMenuItem36.CheckOnClick = true;
             toolStripMenuItem36.Name = "toolStripMenuItem36";
-            toolStripMenuItem36.Size = new Size(180, 22);
+            toolStripMenuItem36.Size = new Size(140, 22);
             toolStripMenuItem36.Tag = "Category";
             toolStripMenuItem36.Text = "Category";
             toolStripMenuItem36.Click += SortByFunc;
@@ -1320,7 +1320,7 @@
             // 
             toolStripMenuItem39.CheckOnClick = true;
             toolStripMenuItem39.Name = "toolStripMenuItem39";
-            toolStripMenuItem39.Size = new Size(180, 22);
+            toolStripMenuItem39.Size = new Size(140, 22);
             toolStripMenuItem39.Tag = "Date";
             toolStripMenuItem39.Text = "Date";
             toolStripMenuItem39.Click += SortByFunc;
@@ -1329,7 +1329,7 @@
             // 
             toolStripMenuItem42.CheckOnClick = true;
             toolStripMenuItem42.Name = "toolStripMenuItem42";
-            toolStripMenuItem42.Size = new Size(180, 22);
+            toolStripMenuItem42.Size = new Size(140, 22);
             toolStripMenuItem42.Tag = "Contented";
             toolStripMenuItem42.Text = "Content Size";
             toolStripMenuItem42.Click += SortByFunc;
@@ -1575,13 +1575,13 @@
             // toolViewDisplay
             // 
             toolViewDisplay.Name = "toolViewDisplay";
-            toolViewDisplay.Size = new Size(177, 6);
+            toolViewDisplay.Size = new Size(121, 6);
             // 
             // toolSortByMainStrip
             // 
             toolSortByMainStrip.DropDownItems.AddRange(new ToolStripItem[] { toolSortByName, toolSortByCategory, toolSortByDate, toolSortByContent });
             toolSortByMainStrip.Name = "toolSortByMainStrip";
-            toolSortByMainStrip.Size = new Size(180, 22);
+            toolSortByMainStrip.Size = new Size(124, 22);
             toolSortByMainStrip.Text = "Sort By ►";
             // 
             // toolStripMenuItem14
@@ -1590,7 +1590,7 @@
             toolStripMenuItem14.CheckOnClick = true;
             toolStripMenuItem14.CheckState = CheckState.Checked;
             toolStripMenuItem14.Name = "toolStripMenuItem14";
-            toolStripMenuItem14.Size = new Size(180, 22);
+            toolStripMenuItem14.Size = new Size(124, 22);
             toolStripMenuItem14.Tag = "List";
             toolStripMenuItem14.Text = "List View";
             toolStripMenuItem14.Click += toolStripMenuItem24_Click;
@@ -1599,7 +1599,7 @@
             // 
             toolStripMenuItem15.CheckOnClick = true;
             toolStripMenuItem15.Name = "toolStripMenuItem15";
-            toolStripMenuItem15.Size = new Size(180, 22);
+            toolStripMenuItem15.Size = new Size(124, 22);
             toolStripMenuItem15.Tag = "Grid";
             toolStripMenuItem15.Text = "Grid View";
             toolStripMenuItem15.Click += toolStripMenuItem24_Click;
@@ -1791,6 +1791,10 @@
             toolStripMenuItem22.Name = "toolStripMenuItem22";
             toolStripMenuItem22.Size = new Size(180, 22);
             toolStripMenuItem22.Text = "Name";
+            // 
+            // TimerToggleSidebar
+            // 
+            TimerToggleSidebar.Tick += TimerToggleSidebar_Tick;
             // 
             // MainForm_Dashboard
             // 

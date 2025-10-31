@@ -25,6 +25,7 @@ using Image = iTextSharp.text.Image;
 using Rectangle = iTextSharp.text.Rectangle;
 using User = Digital_Notes_Manager.Models.User;
 using DRect = System.Drawing.Rectangle;
+using Timer = System.Threading.Timer;
 
 
 
@@ -77,22 +78,43 @@ namespace Digital_Notes_Manager
         // =============================================================
         public MainForm_Dashboard()
         {
-
             InitializeComponent();
             InitializeEventHandlers();
             Utilities.UseSortBy.mainContentPanel = mainContentPanel;
             context = new DigitalNotesManagerSystemDBContext();
             InitializeNotesDisplayControl();
             ConfigureSidebarTimer();
+            //TimerToggleSidebar.Interval = 1;
+            TimerToggleSidebar.Enabled = true;
+            TimerToggleSidebar.Interval = 15; 
+            TimerToggleSidebar.Tick += TimerToggleSidebar_Tick;
 
-            // ربط زر Sidebar Toggle
             if (btnSidebarToggle != null)
             {
                 btnSidebarToggle.Click -= ToggleSidebar;
                 btnSidebarToggle.Click += ToggleSidebar;
             }
-        }
 
+            // === إضافة هذا الكود هنا ===
+            this.Load += (s, e) =>
+            {
+                try
+                {
+                    // تحميل الملاحظات تلقائيًا
+                    LoadNotesAsync();
+
+                    // تفعيل زر Notes (تغيير اللون)
+                    UpdateSidebarButtonColors(btnNotes);
+
+                    // إعادة رسم الصورة الشخصية (في حال كانت محفوظة)
+                    userProfilePanel_Paint(userProfilePanel, null);
+                }
+                catch (Exception ex)
+                {
+                    ShowErrorMessage($"Error on form load: {ex.Message}");
+                }
+            };
+        }
         // =============================================================
         // Displays a welcome notification for the user.
         // =============================================================
@@ -132,6 +154,7 @@ namespace Digital_Notes_Manager
                 mainContentPanel.Controls.Clear();
                 mainContentPanel.Controls.Add(noteControl);
                 noteControl.Dock = DockStyle.Fill;
+
                 noteControl.OnEditNote += OnEditNote;
                 noteControl.OnDeleteNote += OnDeleteNote;
             }
@@ -198,18 +221,22 @@ namespace Digital_Notes_Manager
         // =============================================================
         // Loads all notes related to the logged-in user and displays them.
         // =============================================================
-        private void LoadNotes(SortByThatItems? sortType = null)
+        // داخل MainForm_Dashboard
+        private async Task LoadNotesAsync(SortByThatItems? sortType = null)
         {
             if (_isLoadingNotes) return;
             _isLoadingNotes = true;
-
             mainContentPanel.SuspendLayout();
+
             try
             {
                 PrepareMainContentForNotes();
-                var notes = GetSortedNotes(sortType);
+
+                var notes = await GetSortedNotesAsync(sortType);
                 var noteItems = ConvertNotesToDisplayItems(notes);
+
                 DisplayNotes(noteItems);
+                UpdateNotesCountLabel(); // تحديث العدد
             }
             catch (Exception ex)
             {
@@ -221,7 +248,6 @@ namespace Digital_Notes_Manager
                 _isLoadingNotes = false;
             }
         }
-
         // =============================================================
         // Prepares the main content panel for displaying notes.
         // =============================================================
@@ -229,43 +255,58 @@ namespace Digital_Notes_Manager
         {
             mainContentPanel.Controls.Clear();
 
+            // 1. إضافة NotesDisplayControl
             if (noteControl == null)
             {
                 noteControl = new NotesDisplayControl();
                 noteControl.OnEditNote += OnEditNote;
                 noteControl.OnDeleteNote += OnDeleteNote;
             }
-
             mainContentPanel.Controls.Add(noteControl);
             noteControl.Dock = DockStyle.Fill;
+
+            // 2. إضافة sortInfoBar في الأسفل
             if (sortInfoBar != null)
+            {
                 mainContentPanel.Controls.Add(sortInfoBar);
+                sortInfoBar.Dock = DockStyle.Bottom;      // تحت الـ control
+                sortInfoBar.BringToFront();               // يظهر فوق الـ notes
+                sortInfoBar.Height = 28;                  // ارتفاع مناسب
+            }
+
+            // 3. إعادة حساب الهوامش عند تغيير حجم الـ panel
+            mainContentPanel.Resize -= MainContentPanel_Resize;
+            mainContentPanel.Resize += MainContentPanel_Resize;
         }
 
+        private void MainContentPanel_Resize(object sender, EventArgs e)
+        {
+            const double marginXPct = 0.10, marginYPct = 0.05;
+            int mx = (int)(mainContentPanel.Width * marginXPct);
+            int my = (int)(mainContentPanel.Height * marginYPct);
+
+            noteControl.Location = new Point(mx, my);
+            noteControl.Size = new Size(
+                mainContentPanel.Width - 2 * mx,
+                mainContentPanel.Height - 2 * my - (sortInfoBar?.Height ?? 0));
+        }
         // =============================================================
         // Retrieves sorted notes from the database or fallback query.
         // =============================================================
-        private List<Note> GetSortedNotes(SortByThatItems? sortType)
+        private async Task<List<Note>> GetSortedNotesAsync(SortByThatItems? sortType)
         {
-            try
-            {
-                List<Note> sortedNotes = UseSortBy.SortBy(context, sortType);
+            // إذا كان لديك SortBy مخصص يعمل على الـ DB → استخدمه
+            var sortedFromUtility = await Task.Run(() => UseSortBy.SortBy(context, sortType));
 
-                if (sortedNotes == null || sortedNotes.Count == 0)
-                {
-                    return context.Notes
-                        .Include(n => n.Category)
-                        .Where(n => n.UserId == CurrentUser.Id)
-                        .OrderByDescending(n => n.CreatedDate)
-                        .ToList();
-                }
-                return sortedNotes.Where(n => n.UserId == CurrentUser.Id).ToList();
-            }
-            catch (Exception e)
-            {
-                MessageBox.Show($"Error retrieving sorted notes: {e.Message}");
-                throw new Exception("Error retrieving sorted notes.");
-            }
+            if (sortedFromUtility?.Any() == true)
+                return sortedFromUtility.Where(n => n.UserId == CurrentUser.Id).ToList();
+
+            // Fallback query
+            return await context.Notes
+                                .Include(n => n.Category)
+                                .Where(n => n.UserId == CurrentUser.Id)
+                                .OrderByDescending(n => n.CreatedDate)
+                                .ToListAsync();   // <-- EF Core async
         }
 
         // =============================================================
@@ -297,6 +338,11 @@ namespace Digital_Notes_Manager
             var viewMode = GetCurrentViewMode();
             var layout = GetCurrentLayout();
             noteControl.RefreshDisplay(viewMode, layout);
+            noteControl.SetNotes(noteItems);
+            noteControl.RefreshDisplay(GetCurrentViewMode(), GetCurrentLayout());
+
+            UpdateNotesCountLabel();          // <‑‑ هنا
+            UpdateSortInfoBar();
         }
 
         // =============================================================
@@ -326,7 +372,7 @@ namespace Digital_Notes_Manager
                 _isRefreshing = true;
                 try
                 {
-                    LoadNotes();
+                    LoadNotesAsync();
                 }
                 finally
                 {
@@ -692,100 +738,217 @@ namespace Digital_Notes_Manager
         // =============================================================
         // Toggles sidebar width animation.
         // =============================================================
+        //private void ToggleSidebar(object sender, EventArgs e)
+        //{
+        //    try
+        //    {
+        //        SetSidebarTargetWidth();      // حدد العرض المستهدف
+
+        //        TimerToggleSidebar.Stop();    // أوقف أي حركة سابقة
+
+        //        TimerToggleSidebar.Start();   // ابدأ الحركة الجديدة
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        ShowErrorMessage($"Error toggling sidebar: {ex.Message}");
+        //    }
+        //}
+
+        //// =============================================================
+        //// Sets the target width for sidebar based on current state.
+        //// =============================================================
+        //private void SetSidebarTargetWidth()
+        //{
+        //    SidebarTargetWidth = sidebarPanel.Width > SidebarCollapsedWidth
+        //                         ? SidebarCollapsedWidth
+        //                         : SidebarExpandedWidth;
+        //}
+
+        //// =============================================================
+        //// Timer tick for sidebar animation.
+        //// =============================================================
+        //private void TimerToggleSidebar_Tick(object sender, EventArgs e)
+        //{
+        //    AnimateSidebarWidth();
+        //    AdjustSidebarButtons();
+        //}
+
+        //// =============================================================
+        //// Animates sidebar width smoothly towards target.
+        //// =============================================================
+        //private void AnimateSidebarWidth()
+        //{
+        //    int smoothStep = 10;
+        //    if (sidebarPanel.Width < SidebarTargetWidth)
+        //    {
+        //        sidebarPanel.Width += smoothStep;
+        //        if (sidebarPanel.Width >= SidebarTargetWidth)
+        //            sidebarPanel.Width = SidebarTargetWidth;
+        //    }
+        //    else if (sidebarPanel.Width > SidebarTargetWidth)
+        //    {
+        //        sidebarPanel.Width -= smoothStep;
+        //        if (sidebarPanel.Width <= SidebarTargetWidth)
+        //            sidebarPanel.Width = SidebarTargetWidth;
+        //    }
+        //    else
+        //    {
+        //        TimerToggleSidebar.Stop();
+        //    }
+        //}
+
+        //// =============================================================
+        //// Adjusts buttons inside sidebar based on collapsed state.
+        //// =============================================================
+        //private void AdjustSidebarButtons()
+        //{
+        //    bool isCollapsed = sidebarPanel.Width <= SidebarCollapsedWidth;
+        //    foreach (Control ctrl in sidebarPanel.Controls)
+        //    {
+        //        if (ctrl is Button btn && btn != btnSidebarToggle)
+        //        {
+        //            btn.Width = sidebarPanel.Width - 10; // مسافة صغيرة من الحواف
+        //            btn.TextAlign = isCollapsed ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
+
+        //            if (isCollapsed)
+        //            {
+        //                // إظهار الأيقونات فقط عند التصغير
+        //                btn.Text = GetButtonIcon(btn.Name);
+        //            }
+        //            else
+        //            {
+        //                // إظهار الأيقونات مع النصوص عند التكبير
+        //                btn.Text = GetOriginalButtonText(btn.Name);
+        //            }
+        //        }
+        //    }
+
+        //    // تحديث زر Toggle نفسه
+        //    if (btnSidebarToggle != null)
+        //    {
+        //        btnSidebarToggle.Text = isCollapsed ? "☰" : "⮜";
+        //    }
+        //}
+        //// =============================================================
+        //// Helper to restore button texts.
+        //// =============================================================
+        //private string GetOriginalButtonText(string btnName)
+        //{
+        //    return btnName switch
+        //    {
+        //        "btnNotes" => "📝 MyNotes",
+        //        "btnCategories" => "📁 Categories",
+        //        "btnTasks" => "📅 Tasks",
+        //        "btnSearch" => "🔍 Search",
+        //        "btnSettings" => "⚙️ Settings",
+        //        "btnLogout" => "🚪 Logout",
+        //        _ => ""
+        //    };
+
+
+        //}
+
+        // ==========================================================================
+        // Event: Sidebar Toggle Button Click
+        // ==========================================================================
+        // Determines target width and starts sidebar animation
         private void ToggleSidebar(object sender, EventArgs e)
         {
-            try
-            {
-                SetSidebarTargetWidth();      // حدد العرض المستهدف
+            SetSidebarTargetWidth(sender as Button);
 
-                TimerToggleSidebar.Stop();    // أوقف أي حركة سابقة
+            TimerToggleSidebar.Stop();  // تأكد من إيقاف أي حركة سابقة
 
-                TimerToggleSidebar.Start();   // ابدأ الحركة الجديدة
-            }
-            catch (Exception ex)
-            {
-                ShowErrorMessage($"Error toggling sidebar: {ex.Message}");
-            }
+            // إجبار إعادة الرسم فورًا
+            tableLayoutPanel1.PerformLayout();
+            tableLayoutPanel1.Refresh();
         }
 
-        // =============================================================
-        // Sets the target width for sidebar based on current state.
-        // =============================================================
-        private void SetSidebarTargetWidth()
+        // ==========================================================================
+        // Set the target width for sidebar based on current state
+        // ==========================================================================
+        private void SetSidebarTargetWidth(Button btn)
         {
-            SidebarTargetWidth = sidebarPanel.Width > SidebarCollapsedWidth
-                                 ? SidebarCollapsedWidth
-                                 : SidebarExpandedWidth;
+            TimerToggleSidebar.Start(); // ابدأ الحركة
+            if (btn != null && btn.Tag != null && btn.Tag.ToString() == "Collapse")
+            {
+                SidebarTargetWidth = 90;
+                sidebarPanel.Dock = DockStyle.Left;
+                btn.Tag = "Expand";
+            }
+            else
+            {
+                SidebarTargetWidth = 180;
+                sidebarPanel.Dock = DockStyle.Fill;
+                btn.Tag = "Collapse";
+            }
+            sidebarPanel.Width = SidebarTargetWidth;
         }
 
-        // =============================================================
-        // Timer tick for sidebar animation.
-        // =============================================================
+        // ==========================================================================
+        // Timer Tick: Animate sidebar width gradually
+        // ==========================================================================
         private void TimerToggleSidebar_Tick(object sender, EventArgs e)
         {
+            MessageBox.Show("Tick! Current Column Width: " + tableLayoutPanel1.ColumnStyles[0].Width); // Debug: راقب الحركة
             AnimateSidebarWidth();
             AdjustSidebarButtons();
         }
 
-        // =============================================================
-        // Animates sidebar width smoothly towards target.
-        // =============================================================
+        // ==========================================================================
+        // Animate sidebar width smoothly towards target
+        // ==========================================================================
         private void AnimateSidebarWidth()
         {
-            int smoothStep = 10;
-            if (sidebarPanel.Width < SidebarTargetWidth)
-            {
-                sidebarPanel.Width += smoothStep;
-                if (sidebarPanel.Width >= SidebarTargetWidth)
-                    sidebarPanel.Width = SidebarTargetWidth;
-            }
-            else if (sidebarPanel.Width > SidebarTargetWidth)
-            {
-                sidebarPanel.Width -= smoothStep;
-                if (sidebarPanel.Width <= SidebarTargetWidth)
-                    sidebarPanel.Width = SidebarTargetWidth;
-            }
-            else
-            {
-                TimerToggleSidebar.Stop();
-            }
-        }
+            const int step = 20;
+            float current = tableLayoutPanel1.ColumnStyles[0].Width;
 
-        // =============================================================
-        // Adjusts buttons inside sidebar based on collapsed state.
-        // =============================================================
+            if (Math.Abs(current - SidebarTargetWidth) <= step)
+            {
+                tableLayoutPanel1.ColumnStyles[0].Width = SidebarTargetWidth;
+                TimerToggleSidebar.Stop();
+                AdjustSidebarButtons(); // تحديث الأزرار بعد الانتهاء
+                return;
+            }
+
+            if (current < SidebarTargetWidth)
+                tableLayoutPanel1.ColumnStyles[0].Width += step;
+            else
+                tableLayoutPanel1.ColumnStyles[0].Width -= step;
+
+            tableLayoutPanel1.PerformLayout();
+        }
+        // ==========================================================================
+        // Adjust buttons inside sidebar based on collapsed state
+        // ==========================================================================
+        // ==========================================================================
+        // Adjust buttons inside sidebar based on collapsed state
+        // ==========================================================================
         private void AdjustSidebarButtons()
         {
             bool isCollapsed = sidebarPanel.Width <= SidebarCollapsedWidth;
+
             foreach (Control ctrl in sidebarPanel.Controls)
             {
-                if (ctrl is Button btn && btn != btnSidebarToggle)
+                if (ctrl is Button btn && btn != btnSidebarToggle) // Exclude toggle button
                 {
-                    btn.Width = sidebarPanel.Width - 10; // مسافة صغيرة من الحواف
+                    btn.Width = sidebarPanel.Width - 20; // طرح مسافة صغيرة لتجنب الالتصاق بالحواف (إذا كان هناك Padding)
                     btn.TextAlign = isCollapsed ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
 
-                    if (isCollapsed)
-                    {
-                        // إظهار الأيقونات فقط عند التصغير
-                        btn.Text = GetButtonIcon(btn.Name);
-                    }
-                    else
-                    {
-                        // إظهار الأيقونات مع النصوص عند التكبير
-                        btn.Text = GetOriginalButtonText(btn.Name);
-                    }
+                    // 🆕 تغيير النص بناءً على الحالة
+                    btn.Text = isCollapsed ? GetButtonIcon(btn.Name) : GetOriginalButtonText(btn.Name);
                 }
             }
 
-            // تحديث زر Toggle نفسه
+            // 🆕 تغيير نص زر Toggle نفسه ليظهر سهم أو شيء
             if (btnSidebarToggle != null)
             {
-                btnSidebarToggle.Text = isCollapsed ? "☰" : "⮜";
+                btnSidebarToggle.Text = isCollapsed ? "☰" : "⮜"; // أو أي أيقونة تفضلها
             }
         }
-        // =============================================================
-        // Helper to restore button texts.
-        // =============================================================
+
+        // ==========================================================================
+        // Helper method to restore button texts
+        // ==========================================================================
         private string GetOriginalButtonText(string btnName)
         {
             return btnName switch
@@ -798,9 +961,8 @@ namespace Digital_Notes_Manager
                 "btnLogout" => "🚪 Logout",
                 _ => ""
             };
-
-
         }
+
 
 
 
@@ -880,6 +1042,9 @@ namespace Digital_Notes_Manager
             base.OnLoad(e);
             MakeProfilePictureCircular();
             InitializeUserProfileMenuItems();
+
+            // إعادة رسم الصورة عند تحميل النموذج
+            userProfilePanel.Invalidate();
         }
 
         // =============================================================
@@ -917,17 +1082,12 @@ namespace Digital_Notes_Manager
         // =============================================================
         // Sidebar button: Notes - Loads notes and updates button colors.
         // =============================================================
-        private void btnNotes_Click(object sender, EventArgs e)
+
+        private async void btnNotes_Click(object sender, EventArgs e)
         {
-            try
-            {
-                LoadNotes();
-                UpdateSidebarButtonColors(btnNotes);
-            }
-            catch (Exception ex)
-            {
-                ShowErrorMessage($"Error in btnNotes_Click: {ex.Message}");
-            }
+            await LoadNotesAsync();               // <-- async/await
+            UpdateSidebarButtonColors(btnNotes);
+            UpdateNotesCountLabel();              // سنضيفه لاحقًا
         }
 
         // =============================================================
@@ -937,11 +1097,28 @@ namespace Digital_Notes_Manager
         {
             Color selectedColor = Color.FromArgb(70, 130, 180);
             Color defaultColor = Color.FromArgb(55, 55, 60);
-            btnNotes.BackColor = (btnNotes == selectedButton) ? selectedColor : defaultColor;
-            btnCategories.BackColor = (btnCategories == selectedButton) ? selectedColor : defaultColor;
-            btnSearch.BackColor = (btnSearch == selectedButton) ? selectedColor : defaultColor;
-            btnSettings.BackColor = (btnSettings == selectedButton) ? selectedColor : defaultColor;
+
+            if (btnNotes != null) btnNotes.BackColor = (btnNotes == selectedButton) ? selectedColor : defaultColor;
+            if (btnCategories != null) btnCategories.BackColor = (btnCategories == selectedButton) ? selectedColor : defaultColor;
+            if (btnSearch != null) btnSearch.BackColor = (btnSearch == selectedButton) ? selectedColor : defaultColor;
+            if (btnSettings != null) btnSettings.BackColor = (btnSettings == selectedButton) ? selectedColor : defaultColor;
         }
+
+
+        private void UpdateNotesCountLabel()
+        {
+            int count = noteControl?.GetNotes()?.Count ?? 0;
+            lblNotesCount.Text = $"Number of Notes: {count}";
+
+            // إعادة وضع الـ Label داخل sortInfoBar لتجنب الخروج عن الحدود
+            if (sortInfoBar != null)
+            {
+                lblNotesCount.Location = new Point(
+                    sortInfoBar.Width - lblNotesCount.Width - 12,
+                    (sortInfoBar.Height - lblNotesCount.Height) / 2);
+            }
+        }
+
 
         // =============================================================
         // Loads and displays categories.
@@ -1582,6 +1759,8 @@ namespace Digital_Notes_Manager
                 mainContentPanel.Controls.Clear();
                 NotesDisplayControl noteControl = new NotesDisplayControl();
                 mainContentPanel.Controls.Add(noteControl);
+                mainContentPanel.Controls.Add(sortInfoBar);
+                sortInfoBar.Dock = DockStyle.Bottom;
                 noteControl.Dock = DockStyle.Fill;
                 noteControl.OnEditNote += OnEditNote;
                 noteControl.OnDeleteNote += OnDeleteNote;
@@ -1825,13 +2004,18 @@ namespace Digital_Notes_Manager
                     {
                         user.ImagePath = ofd.FileName;
                         await context.SaveChangesAsync();
-                        if (File.Exists(ofd.FileName))
-                            userProfilePicture.ImageLocation = ofd.FileName;
+
+                        // تحديث الصورة في الـ UI فورًا
+                        CurrentUser.ImagePath = ofd.FileName; // تأكد من تحديث الكائن الحالي
+
+                        // إعادة رسم الـ Panel فورًا
+                        userProfilePanel.Invalidate(); // هذا يُطلق Paint Event
+                        userProfilePanel.Update();
+
                         Notifications.Notify("Profile picture updated successfully!", this, NotificationType.Info);
                     }
                 }
             }
-            userProfilePanel_Paint(s, null);
         }
 
         // =============================================================
@@ -2118,7 +2302,7 @@ namespace Digital_Notes_Manager
             {
                 toolStripMenuItem18.Text = "📂";
                 toolStripMenuItem18.ToolTipText = "Open existing document";
-                toolStripMenuItem18.Click += (s, e) => LoadNotes();
+                toolStripMenuItem18.Click += (s, e) => LoadNotesAsync();
                 toolStripMenuItem18.Tag = true;
             }
         }
@@ -2387,7 +2571,7 @@ namespace Digital_Notes_Manager
             SyncCheckedItems(sortEnum);
 
             Utilities.UseSortBy.SortByThat = (int)sortEnum;
-            LoadNotes(sortEnum);
+            LoadNotesAsync(sortEnum);
         }
 
         // =============================================================
@@ -2941,13 +3125,6 @@ namespace Digital_Notes_Manager
 
         private void userProfilePanel_Paint(object sender, PaintEventArgs e)
         {
-
-            //userProfilePanel.BackgroundImage = Image.FromFile(CurrentUser.ImagePath);
-            //userProfilePanel.BackgroundImage =
-            //    !string.IsNullOrEmpty(CurrentUser.ImagePath) && File.Exists(CurrentUser.ImagePath)
-            //        ? new Bitmap(CurrentUser.ImagePath)
-            //        : Properties.Resources.default_user;
-            //userProfilePanel.BackgroundImageLayout = ImageLayout.Stretch; // أو Zoom حسب ما تحب
             if (!string.IsNullOrEmpty(CurrentUser.ImagePath) && File.Exists(CurrentUser.ImagePath))
             {
                 using (var original = new Bitmap(CurrentUser.ImagePath))
@@ -3014,6 +3191,6 @@ namespace Digital_Notes_Manager
             userProfilePanel.BackgroundImageLayout = ImageLayout.Zoom;
         }
 
-      
+
     }
 }
