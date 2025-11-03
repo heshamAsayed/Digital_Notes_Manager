@@ -331,6 +331,3 @@ public class NewFeature
 4. Document complex logic
 5. Include error handling
 6. Follow naming conventions
-
-## License
-[MIT License](LICENSE)
