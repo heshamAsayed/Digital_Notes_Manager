@@ -60,10 +60,6 @@ namespace Digital_Notes_Manager
 
         // =============================================================
         // Default Constructor: MainForm_Dashboard()
-        // Initializes the form, database context, event handlers, and loads a placeholder note display.
-        // =============================================================
-        // =============================================================
-        // Default Constructor: MainForm_Dashboard()
         // =============================================================
         public MainForm_Dashboard()
         {
