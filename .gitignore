@@ -1,5 +1,6 @@
 # Ignore Visual Studio temporary files
 .vs/
+.git/
 *.user
 *.suo
 *.vscode/
